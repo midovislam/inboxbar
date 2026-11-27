@@ -98,7 +98,7 @@ Then open http://localhost:8765/dev/preview.html.
 - `node dev/otp.test.mjs` checks the login-code finder.
 - `python3 scripts/package.py` builds the store zip in `dist/`.
 - `node store/make-assets.mjs` (with the server running) remakes the store screenshots and tiles.
-- `node dev/record.mjs promo` (with the server running) re-records the promo video.
+- `node dev/record.mjs promo` (with the server running) re-records the promo video; `python3 dev/music.py 30 music.wav` makes its original background track.
 
 ## License
 
