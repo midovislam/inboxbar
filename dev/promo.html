@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inboxbar promo</title>
+<!-- Promo stage, 1280x720. Plays a scripted walk through the real panel (fake data).
+     Serve the repo root and open /dev/promo.html. dev/record.mjs records it to video. -->
+<style>
+  @font-face { font-family: Inter; src: local('Inter'), local('Inter-Regular'); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; }
+  body { font-family: Inter, -apple-system, 'Helvetica Neue', sans-serif; background: radial-gradient(1200px 700px at 20% 10%, #e8f0fe 0%, #f6f8fc 45%, #eef1f6 100%); color: #1f1f1f; position: relative; }
+  .copy { position: absolute; left: 64px; top: 0; bottom: 0; width: 392px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 20px; color: #444746; margin-bottom: 34px; }
+  .brand img { width: 36px; height: 36px; }
+  .step { font-size: 15px; font-weight: 600; color: #0b57d0; letter-spacing: .02em; margin-bottom: 12px; height: 20px; }
+  h1 { font-size: 44px; line-height: 1.08; letter-spacing: -.02em; margin: 0 0 18px; font-weight: 700; }
+  .sub { font-size: 20px; line-height: 1.45; color: #444746; margin: 0; }
+  .fade { transition: opacity .35s ease, transform .35s ease; }
+  .fade.out { opacity: 0; transform: translateY(8px); }
+  .dots { display: flex; gap: 8px; margin-top: 36px; }
+  .dots i { width: 8px; height: 8px; border-radius: 4px; background: #c4c7c5; transition: all .3s; }
+  .dots i.on { width: 26px; background: #0b57d0; }
+
+  .win { position: absolute; right: 44px; top: 44px; width: 760px; height: 632px; border-radius: 14px; background: #fff; box-shadow: 0 24px 60px rgba(31, 41, 55, .18), 0 2px 6px rgba(31, 41, 55, .08); overflow: hidden; }
+  .chrome { height: 44px; background: #dfe3eb; display: flex; align-items: center; padding: 0 14px; gap: 8px; }
+  .chrome .tl { width: 12px; height: 12px; border-radius: 6px; }
+  .chrome .url { flex: 1; height: 28px; margin: 0 10px 0 14px; border-radius: 14px; background: #fff; font-size: 13px; color: #5f6368; display: flex; align-items: center; padding: 0 14px; }
+  .chrome .ext { position: relative; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: #c9d3e3; }
+  .chrome .ext img { width: 18px; height: 18px; }
+  .badge { position: absolute; right: -6px; bottom: -3px; background: #d93025; color: #fff; font-size: 10px; font-weight: 700; border-radius: 7px; padding: 0 4px; line-height: 14px; min-width: 14px; text-align: center; transition: transform .25s; }
+  .body { display: flex; height: calc(100% - 44px); }
+  .page { flex: 1; background: #f4f1ec; display: flex; align-items: center; justify-content: center; }
+  .site { width: 300px; background: #fff; border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.08); padding: 28px 26px; font-family: -apple-system, 'Helvetica Neue', sans-serif; }
+  .site .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; color: #1f1f1f; margin-bottom: 22px; }
+  .site .logo i { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #ff7a59, #ffb547); }
+  .site h3 { margin: 0 0 6px; font-size: 21px; }
+  .site p { margin: 0 0 18px; color: #5f6368; font-size: 13.5px; line-height: 1.45; }
+  .site .field { height: 42px; border: 1px solid #d0d4da; border-radius: 10px; display: flex; align-items: center; padding: 0 12px; font-size: 14px; margin-bottom: 14px; }
+  .site .boxes { display: flex; gap: 7px; margin-bottom: 16px; }
+  .site .boxes span { width: 36px; height: 46px; border: 1px solid #d0d4da; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 700; transition: border-color .2s; }
+  .site .boxes.focus span:first-child { border-color: #1f1f1f; box-shadow: 0 0 0 2px rgba(0,0,0,.08); }
+  .site .boxes.filled span { border-color: #1f1f1f; }
+  .site .btn { height: 42px; border-radius: 10px; background: #1f1f1f; color: #fff; font-weight: 600; font-size: 14px; display: grid; place-items: center; }
+  .site .ok { width: 56px; height: 56px; border-radius: 50%; background: #e6f4ea; color: #188038; display: grid; place-items: center; font-size: 30px; margin-bottom: 14px; }
+  .site [data-s] { display: none; }
+  .site[data-state="email"] [data-s="email"], .site[data-state="code"] [data-s="code"], .site[data-state="done"] [data-s="done"] { display: block; }
+  .panel { width: 400px; border-left: 1px solid #dadce0; position: relative; }
+  .panel iframe { width: 400px; height: 100%; border: 0; display: block; }
+
+  .cursor { position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 20; transition: transform .6s cubic-bezier(.4, 0, .2, 1); pointer-events: none; }
+  .cursor .ring { position: absolute; left: -12px; top: -12px; width: 26px; height: 26px; border-radius: 13px; background: rgba(11, 87, 208, .25); transform: scale(0); }
+  .cursor.click .ring { animation: ping .45s ease-out; }
+  @keyframes ping { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+
+  .end { position: absolute; inset: 0; background: #0b57d0; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity .5s; z-index: 30; }
+  .end.on { opacity: 1; }
+  .end img { width: 84px; height: 84px; margin-bottom: 22px; background: #fff; border-radius: 22px; padding: 12px; }
+  .end h2 { font-size: 56px; margin: 0 0 14px; letter-spacing: -.02em; }
+  .end p { font-size: 24px; margin: 0; opacity: .9; }
+</style>
+</head>
+<body>
+<div class="copy">
+  <div class="brand"><img src="../extension/icons/icon128.png" alt="">Inboxbar</div>
+  <div class="fade" id="cap">
+    <div class="step" id="step"></div>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+  </div>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+</div>
+
+<div class="win" id="win">
+  <div class="chrome">
+    <span class="tl" style="background:#ff5f57"></span><span class="tl" style="background:#febc2e"></span><span class="tl" style="background:#28c840"></span>
+    <div class="url">acme.example/login</div>
+    <div class="ext"><img src="../extension/icons/icon32.png" alt=""><span class="badge" id="badge">2</span></div>
+  </div>
+  <div class="body">
+    <div class="page"><div class="site" id="site" data-state="email">
+      <div class="logo"><i></i>Acme</div>
+      <div data-s="email"><h3>Sign in</h3><p>We'll email you a code. No password needed.</p><div class="field">alex@gmail.com</div><div class="btn" id="sendCode">Send me a code</div></div>
+      <div data-s="code"><h3>Check your email</h3><p>Enter the 6-digit code we sent to alex@gmail.com</p><div class="boxes" id="boxes"><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="btn" id="verify">Verify</div></div>
+      <div data-s="done"><div class="ok">✓</div><h3>You're in</h3><p>Signed in to Acme in 9 seconds. Gmail never opened.</p></div>
+    </div></div>
+    <div class="panel"><iframe id="f" src="preview.html?promo"></iframe></div>
+  </div>
+</div>
+
+<svg class="cursor" id="cur" viewBox="0 0 22 22"><g><path d="M3 2 L3 18 L7.5 13.8 L10.6 20.4 L13.4 19.1 L10.4 12.6 L16.4 12.6 Z" fill="#1f1f1f" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g></svg>
+
+<div class="end" id="end">
+  <img src="../extension/icons/icon128.png" alt="">
+  <h2>Inboxbar</h2>
+  <p>All your Gmail, right next to your browsing. No app. No Gmail tab.</p>
+  <p style="font-size:18px;opacity:.75;margin-top:14px">Free. Open code. Nothing leaves your browser.</p>
+</div>
+
+<script>
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+const F = () => $('f').contentDocument;
+const cur = $('cur');
+let cx = 1000, cy = 640;
+cur.style.transform = `translate(${cx}px, ${cy}px)`;
+
+const SCENES = [
+  ['Always next to you', 'Your Gmail, right next to your browsing', 'All your accounts live in Chrome\'s side panel. No app to install, no slow Gmail tab to open.'],
+  ['Fastest code copy', 'A site wants a code? One click', 'The code is already in the panel. Copy, paste, you\'re in.'],
+  ['One search across all', 'One search, every account', 'Type once. Results from all your Gmail accounts in about two seconds.'],
+  ['One-line replies', 'Answer without leaving the page', 'Type a line under the email, press Send. It goes out from the right account.'],
+];
+
+async function caption(i) {
+  $('cap').classList.add('out');
+  await sleep(350);
+  const [step, title, sub] = SCENES[i];
+  $('step').textContent = step; $('title').textContent = title; $('sub').textContent = sub;
+  [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
+  $('cap').classList.remove('out');
+}
+
+// Position of an element inside the iframe, in stage pixels.
+function at(el, dx = 0.5, dy = 0.5) {
+  const fr = $('f').getBoundingClientRect(), r = el.getBoundingClientRect();
+  return [fr.left + r.left + r.width * dx, fr.top + r.top + r.height * dy];
+}
+async function move([x, y]) {
+  cx = x; cy = y;
+  cur.style.transform = `translate(${x - 3}px, ${y - 2}px)`;
+  await sleep(650);
+}
+async function click(el, dx, dy) {
+  await move(at(el, dx, dy));
+  cur.classList.remove('click'); void cur.offsetWidth; cur.classList.add('click');
+  await sleep(160);
+  el.click();
+}
+async function type(el, text, ms = 85) {
+  el.focus();
+  for (const ch of text) {
+    el.value += ch;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(ms);
+  }
+}
+async function waitFor(fn, t = 5000) {
+  const end = Date.now() + t;
+  while (Date.now() < end) { const v = fn(); if (v) return v; await sleep(50); }
+  throw new Error('timeout');
+}
+
+// Click something on the stage itself (the fake site), not inside the panel.
+async function clickStage(el) {
+  const r = el.getBoundingClientRect();
+  await move([r.left + r.width / 2, r.top + r.height / 2]);
+  cur.classList.remove('click'); void cur.offsetWidth; cur.classList.add('click');
+  await sleep(200);
+}
+
+async function play() {
+  // Wait for the final paint (every account answered), so rows are not swapped out under us.
+  await waitFor(() => /\d s$/.test(F()?.getElementById('meta')?.textContent || '') && F().querySelector('#list .codechip'), 8000);
+  await sleep(300);
+  const w = $('f').contentWindow;
+  w.navigator.clipboard.writeText = async () => {}; // no real clipboard while recording
+  // The code email has not arrived yet: hide it until the site sends it.
+  const st = F().createElement('style');
+  st.textContent = '@keyframes arrive{from{background:#fef7e0;transform:translateY(-8px);opacity:0}to{background:#fef7e0;opacity:1}} .arrive{animation:arrive .5s ease-out;background:#fef7e0;transition:background 1.5s}';
+  F().head.append(st);
+  const codeRow = F().querySelector('#list .codechip').closest('a.r');
+  codeRow.style.display = 'none';
+  await sleep(300);
+  window.__start = true;
+
+  // 1. Always next to you: sign in on a site, the code lands in the panel
+  await caption(0);
+  await sleep(1500);
+  await clickStage($('sendCode'));
+  $('site').dataset.state = 'code';
+  $('boxes').classList.add('focus');
+  await sleep(1200);
+  codeRow.style.display = '';
+  codeRow.classList.add('arrive');
+  $('badge').textContent = '3';
+  await sleep(1500);
+  codeRow.style.background = '';
+
+  // 2. Fastest code copy
+  await caption(1);
+  const chip = F().querySelector('#list .codechip');
+  await sleep(500);
+  await click(chip);
+  await sleep(900);
+  await clickStage($('boxes'));
+  const code = chip.textContent.trim();
+  const boxes = [...$('boxes').children];
+  boxes.forEach((b, i) => { b.textContent = code[i] || ''; });
+  $('boxes').classList.remove('focus');
+  $('boxes').classList.add('filled');
+  await sleep(700);
+  await clickStage($('verify'));
+  $('site').dataset.state = 'done';
+  await sleep(1800);
+
+  // 3. One search across all
+  await caption(2);
+  await click(F().getElementById('q'), 0.3);
+  await type(F().getElementById('q'), 'invoice');
+  await waitFor(() => /results/.test(F().getElementById('meta').textContent));
+  await sleep(500);
+  await move(at(F().querySelector('#list a.r:nth-child(3)'), 0.6, 0.5));
+  await sleep(1400);
+  await click(F().getElementById('clear'));
+  F().getElementById('q').blur();
+  await waitFor(() => F().querySelector('#list a.r'));
+  await sleep(500);
+
+  // 4. One-line reply
+  await caption(3);
+  const maria = await waitFor(() => [...F().querySelectorAll('#list a.r')].find(a => a.textContent.includes('Q4 invoice')));
+  await click(maria, 0.4, 0.4);
+  await waitFor(() => F().querySelector('.replybar .pill'));
+  $('badge').textContent = '2';
+  await sleep(800);
+  const reader = F().getElementById('reader');
+  reader.scrollTo({ top: reader.scrollHeight, behavior: 'smooth' });
+  await sleep(700);
+  await click(F().querySelector('.replybar .pill'));
+  await sleep(300);
+  await type(F().querySelector('.compose textarea'), 'Sure, resending it now.', 55);
+  await sleep(400);
+  await click(F().querySelector('.compose .send'));
+  await sleep(1600);
+
+  $('end').classList.add('on');
+  await sleep(3200);
+  window.__done = true;
+}
+window.addEventListener('load', () => play().catch(e => { window.__error = String(e); window.__done = true; }));
+</script>
+</body>
+</html>

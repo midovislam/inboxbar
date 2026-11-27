@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inboxbar: all your Gmail accounts, next to any page</title>
+<meta name="description" content="A free Chrome extension: every Gmail account in the side panel. One search, one-click login codes, quick replies. No servers, open code.">
+<link rel="icon" href="img/icon.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #1f1f1f; background: #f6f7fb; }
+  a { color: #4b4ff0; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header { background: linear-gradient(135deg, #6d5cff, #3b82f6); color: #fff; padding: 56px 0 64px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 22px; }
+  .brand img { width: 44px; height: 44px; background: #fff; border-radius: 12px; padding: 3px; }
+  h1 { font-size: 46px; line-height: 1.1; letter-spacing: -.02em; margin: 34px 0 14px; max-width: 760px; }
+  .lead { font-size: 21px; opacity: .93; max-width: 700px; margin: 0 0 28px; }
+  .cta { display: inline-block; background: #fff; color: #3b3fd8; font-weight: 700; padding: 13px 22px; border-radius: 12px; text-decoration: none; margin-right: 12px; }
+  .cta.ghost { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.7); }
+  section { padding: 56px 0 8px; }
+  h2 { font-size: 30px; letter-spacing: -.01em; margin: 0 0 18px; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .shots img, video { width: 100%; border-radius: 12px; box-shadow: 0 8px 28px rgba(31,41,55,.12); display: block; }
+  .proof { background: #fff; border-radius: 16px; padding: 26px 28px; box-shadow: 0 1px 3px rgba(0,0,0,.06); margin-bottom: 16px; }
+  .proof h3 { margin: 0 0 8px; font-size: 20px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+  pre { background: #14161c; color: #e8eaed; border-radius: 10px; padding: 14px 16px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  ol { padding-left: 22px; } li { margin: 6px 0; }
+  footer { padding: 40px 0 60px; color: #5e5e5e; font-size: 14px; }
+  @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><img src="img/icon.png" alt="">Inboxbar</div>
+  <h1>All your Gmail accounts, right next to whatever you're browsing.</h1>
+  <p class="lead">One search across every account. The fastest way to copy a login code. One-line replies without leaving the page. No app, no Gmail tab, no servers.</p>
+  <a class="cta" id="store" href="https://github.com/midovislam/inboxbar#install">Add to Chrome, free</a>
+  <a class="cta ghost" href="https://github.com/midovislam/inboxbar">See the code</a>
+</div></header>
+
+<main class="wrap">
+<section>
+  <video src="img/inboxbar-promo.mp4" autoplay muted loop playsinline></video>
+</section>
+
+<section>
+  <h2>What it does</h2>
+  <div class="shots">
+    <img src="img/screenshot-1.png" alt="Every Gmail account in one list in Chrome's side panel">
+    <img src="img/screenshot-2.png" alt="A login code with a Copy button">
+    <img src="img/screenshot-3.png" alt="One search across every account">
+    <img src="img/screenshot-4.png" alt="Reply from the side panel">
+  </div>
+</section>
+
+<section id="verify">
+  <h2>Proof that nothing leaves your browser</h2>
+  <p>Don't take our word for it. Here are three ways to check, from quickest to most thorough.</p>
+
+  <div class="proof">
+    <h3>1. Chrome itself blocks every other connection</h3>
+    <p>Inboxbar's settings file carries a Content Security Policy. Chrome enforces it, so the extension physically cannot connect anywhere except Gmail, even by mistake:</p>
+    <pre>connect-src https://mail.google.com https://accounts.google.com;
+img-src 'self' data: https://*.googleusercontent.com https://mail.google.com;</pre>
+    <p>See it in <a href="https://github.com/midovislam/inboxbar/blob/main/extension/manifest.json">manifest.json</a>. Inboxbar can only reach <code>mail.google.com</code>, and <code>accounts.google.com</code> only to notice a signed-out account. Email images can only load through Google's own image proxy, which also stops tracking pixels from other servers.</p>
+  </div>
+
+  <div class="proof">
+    <h3>2. Watch every request it makes</h3>
+    <ol>
+      <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
+      <li>On the Inboxbar card, click <b>service worker</b>, and also right-click inside the open side panel and choose <b>Inspect</b>.</li>
+      <li>Go to the <b>Network</b> tab and use Inboxbar normally: search, open emails, copy codes.</li>
+      <li>Every request goes to <code>mail.google.com</code>, plus images from <code>googleusercontent.com</code>. Nothing else.</li>
+    </ol>
+  </div>
+
+  <div class="proof">
+    <h3>3. Match the store version to the public code, file by file</h3>
+    <p>The code is public on <a href="https://github.com/midovislam/inboxbar">GitHub</a>. Each release is built by GitHub Actions from that code into a zip with a published SHA-256, and the same zip goes to the Chrome Web Store. This script downloads the package straight from Google's update server (the same file Chrome installs) and compares every file with the code:</p>
+    <pre>git clone https://github.com/midovislam/inboxbar && cd inboxbar
+python3 scripts/verify-store.py</pre>
+    <p>It prints <i>"Every file is identical to this repo"</i>, or lists any file that differs.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Privacy in one paragraph</h2>
+  <p>No servers, no account, no sign-up, no passwords, no analytics, no ads. Emails stay in the panel's memory and are gone when you close it. Translation runs on your computer with Chrome's built-in translator. It only sends email when you press Send, and only marks read or unread when you open or tap. Full <a href="privacy.html">privacy policy</a>.</p>
+</section>
+</main>
+
+<footer><div class="wrap">
+  Inboxbar is free and its code is open. Not made by or affiliated with Google; Gmail is a trademark of Google LLC.
+  · <a href="privacy.html">Privacy</a> · <a href="https://github.com/midovislam/inboxbar/issues">Support</a>
+</div></footer>
+</body>
+</html>

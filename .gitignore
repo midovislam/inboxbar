@@ -1,0 +1,12 @@
+.DS_Store
+promo/frames/
+promo/chrome-profile/
+.chrome-profile/
+store/.chrome-profile/
+dist/
+
+# kept in the private working repo only
+mockups/
+spike/
+SPIKE.md
+.claude/

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inboxbar store screenshots</title>
+<!-- Chrome Web Store screenshots, 1280x800. Serve the repo root and open
+     /store/shots.html?shot=1 (1 to 5). store/make-assets.mjs captures all of them. -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+  body { font-family: Inter, -apple-system, 'Helvetica Neue', sans-serif; background: radial-gradient(1200px 760px at 20% 10%, #e8e6ff 0%, #f4f6fc 45%, #eef1f6 100%); color: #1f1f1f; position: relative; }
+  body.dark { background: radial-gradient(1200px 760px at 20% 10%, #24224a 0%, #14161c 50%, #0f1115 100%); color: #e8eaed; }
+  .copy { position: absolute; left: 64px; top: 0; bottom: 0; width: 400px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 22px; margin-bottom: 40px; }
+  .brand img { width: 40px; height: 40px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -.02em; margin: 0 0 20px; font-weight: 700; }
+  .sub { font-size: 21px; line-height: 1.45; color: #444746; margin: 0; }
+  body.dark .sub { color: #c4c7c5; }
+  .win { position: absolute; right: 40px; top: 40px; width: 760px; height: 720px; border-radius: 14px; background: #fff; box-shadow: 0 24px 60px rgba(31, 41, 55, .2), 0 2px 6px rgba(31, 41, 55, .08); overflow: hidden; }
+  .chrome { height: 44px; background: #dfe3eb; display: flex; align-items: center; padding: 0 14px; gap: 8px; }
+  body.dark .chrome { background: #2a2d34; }
+  .tl { width: 12px; height: 12px; border-radius: 6px; }
+  .url { flex: 1; height: 28px; margin: 0 10px 0 14px; border-radius: 14px; background: #fff; font-size: 13px; color: #5f6368; display: flex; align-items: center; padding: 0 14px; }
+  body.dark .url { background: #1b1d22; color: #9aa0a6; }
+  .ext { position: relative; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: #c9d3e3; }
+  body.dark .ext { background: #3a3e46; }
+  .ext img { width: 18px; height: 18px; }
+  .badge { position: absolute; right: -6px; bottom: -3px; background: #d93025; color: #fff; font-size: 10px; font-weight: 700; border-radius: 7px; padding: 0 4px; line-height: 14px; }
+  .body { display: flex; height: calc(100% - 44px); }
+  .page { flex: 1; background: #f4f1ec; padding: 34px 30px; overflow: hidden; }
+  body.dark .page { background: #1a1b1f; }
+  .panel { width: 400px; border-left: 1px solid #dadce0; }
+  body.dark .panel { border-color: #30333a; }
+  .panel iframe { width: 400px; height: 100%; border: 0; display: block; }
+  /* the page being browsed: a plain article, or a sign-in form */
+  .art .k { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #b06000; margin-bottom: 10px; }
+  .art h2 { font: 700 26px/1.2 Georgia, serif; margin: 0 0 14px; color: #1f1f1f; }
+  body.dark .art h2 { color: #e8eaed; }
+  .art .img { height: 150px; border-radius: 10px; background: linear-gradient(135deg, #c9d6e8, #e9dcc9); margin-bottom: 16px; }
+  body.dark .art .img { background: linear-gradient(135deg, #2c3442, #3b3428); }
+  .art i { display: block; height: 10px; border-radius: 5px; background: #ddd8cf; margin: 10px 0; }
+  body.dark .art i { background: #2e3036; }
+  .site { margin: 90px auto 0; width: 290px; background: #fff; border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.08); padding: 28px 26px; font-family: -apple-system, 'Helvetica Neue', sans-serif; }
+  .site .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; margin-bottom: 22px; }
+  .site .logo i { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #ff7a59, #ffb547); }
+  .site h3 { margin: 0 0 6px; font-size: 21px; }
+  .site p { margin: 0 0 18px; color: #5f6368; font-size: 13.5px; line-height: 1.45; }
+  .boxes { display: flex; gap: 7px; margin-bottom: 16px; }
+  .boxes span { width: 34px; height: 46px; border: 1px solid #1f1f1f; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 700; }
+  .btn { height: 42px; border-radius: 10px; background: #1f1f1f; color: #fff; font-weight: 600; font-size: 14px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<div class="copy">
+  <div class="brand"><img src="../extension/icons/icon128.png" alt="">Inboxbar</div>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+</div>
+<div class="win">
+  <div class="chrome">
+    <span class="tl" style="background:#ff5f57"></span><span class="tl" style="background:#febc2e"></span><span class="tl" style="background:#28c840"></span>
+    <div class="url" id="url"></div>
+    <div class="ext"><img src="../extension/icons/icon32.png" alt=""><span class="badge">3</span></div>
+  </div>
+  <div class="body">
+    <div class="page" id="page"></div>
+    <div class="panel"><iframe id="f"></iframe></div>
+  </div>
+</div>
+<script type="module">
+const ARTICLE = '<div class="art"><div class="k">TRAVEL</div><h2>Ten quiet beaches you can still reach by train</h2><div class="img"></div>' + '<i></i>'.repeat(3) + '<i style="width:70%"></i>' + '<i></i>'.repeat(4) + '<i style="width:55%"></i></div>';
+const SIGNIN = '<div class="site"><div class="logo"><i></i>Acme</div><h3>Check your email</h3><p>Enter the 6-digit code we sent to alex@gmail.com</p><div class="boxes">' + [...'482913'].map(d => `<span>${d}</span>`).join('') + '</div><div class="btn">Verify</div></div>';
+
+const SHOTS = {
+  1: { title: 'All your Gmail, next to any page', sub: 'Every signed-in account in one list, in Chrome\'s side panel. No app to install, no Gmail tab to open.', url: 'news.example/travel', page: ARTICLE },
+  2: { title: 'Login codes in one click', sub: 'A site sends you a code? It shows up in the panel with a Copy button. Paste and you\'re in.', url: 'acme.example/login', page: SIGNIN, open: 'Your Acme verification code' },
+  3: { title: 'One search, every account', sub: 'Type once and get results from all your Gmail accounts, merged by date. Gmail search words work too.', url: 'news.example/travel', page: ARTICLE, search: 'invoice' },
+  4: { title: 'Reply without leaving the page', sub: 'Read the whole conversation and send a quick reply from the right account, in the same thread.', url: 'news.example/travel', page: ARTICLE, open: 'Re: Q4 invoice', reply: 'Sure, resending it now with the new address.' },
+  5: { title: 'Private by design', sub: 'No servers, no tracking, no sign-up. Chrome itself blocks every connection except Gmail. Open code anyone can check.', url: 'news.example/travel', page: ARTICLE, dark: true },
+};
+const n = +new URLSearchParams(location.search).get('shot') || 1;
+const s = SHOTS[n];
+document.body.classList.toggle('dark', !!s.dark);
+title.textContent = s.title; sub.textContent = s.sub; url.textContent = s.url; page.innerHTML = s.page;
+localStorage.theme = s.dark ? 'dark' : 'light';
+localStorage.removeItem('textScale');
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const waitFor = async (fn, t = 8000) => { const end = Date.now() + t; while (Date.now() < end) { const v = fn(); if (v) return v; await sleep(50); } throw new Error('timeout'); };
+const F = () => $f.contentDocument;
+const $f = document.getElementById('f');
+$f.src = '../dev/preview.html?promo';
+try {
+  await waitFor(() => F()?.querySelector('#meta')?.textContent.match(/\d(\.\d)? s$/) || F()?.querySelectorAll('#list a.r').length >= 3);
+  await sleep(600);
+  const row = text => [...F().querySelectorAll('#list a.r')].find(r => r.textContent.includes(text));
+  if (s.search) {
+    const q = F().getElementById('q');
+    q.focus(); q.value = s.search; q.dispatchEvent(new Event('input', { bubbles: true }));
+    F().getElementById('form').requestSubmit();
+    await sleep(1800);
+  }
+  if (s.open) {
+    (await waitFor(() => row(s.open))).click();
+    await waitFor(() => F().querySelector('.mbody iframe')?.style.height);
+    await sleep(700);
+  }
+  if (s.reply) {
+    [...F().querySelectorAll('.replybar .pill')][0].click();
+    const ta = await waitFor(() => F().querySelector('.compose textarea'));
+    ta.value = s.reply; ta.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(300);
+    F().getElementById('reader').scrollTop = 1e6;
+    ta.blur();
+  }
+  F().activeElement?.blur?.();
+  await sleep(500);
+} catch (e) { window.__error = String(e); }
+window.__ready = true;
+</script>
+</body>
+</html>

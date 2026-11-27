@@ -1,0 +1,46 @@
+# On every version tag (v1.2.3): check the code, build the store zip, and attach it
+# with its SHA-256 to a GitHub release. The same zip is uploaded to the Chrome Web Store,
+# so anyone can match the store version to this public code.
+name: release
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Check the code
+        run: |
+          for f in extension/*.js; do node --check "$f"; done
+          node dev/otp.test.mjs
+      - name: Check the connection lock is in place
+        run: |
+          python3 - <<'EOF'
+          import json
+          csp = json.load(open('extension/manifest.json'))['content_security_policy']['extension_pages']
+          need = "connect-src https://mail.google.com https://accounts.google.com;"
+          assert need in csp, 'connect-src must only allow Gmail: ' + csp
+          assert 'default-src' not in csp or "default-src 'none'" in csp
+          print('Connection lock OK:', csp)
+          EOF
+      - name: Tag matches manifest version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(python3 -c "import json;print(json.load(open('extension/manifest.json'))['version'])")
+          test "v$v" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != manifest v$v"; exit 1; }
+      - name: Build
+        run: python3 scripts/package.py --sha-file
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/*.sha256
+          generate_release_notes: true

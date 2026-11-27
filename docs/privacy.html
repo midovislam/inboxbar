@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inboxbar privacy policy</title><link rel="icon" href="img/icon.png">
+<style>body{margin:0;font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f1f;background:#f6f7fb}
+main{max-width:760px;margin:0 auto;padding:40px 24px 60px}a{color:#4b4ff0}code{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:#eceef4;padding:1px 5px;border-radius:4px}
+.top{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:#1f1f1f;margin-bottom:24px}.top img{width:32px;height:32px}</style></head>
+<body><main><a class="top" href="./"><img src="img/icon.png" alt="">Inboxbar</a>
+<h1 id="inboxbar-privacy-policy">Inboxbar privacy policy</h1>
+<p>Last updated: November 27, 2026</p>
+<p><strong>Short version: Inboxbar has no servers. Your email goes from
+Gmail to your browser and nowhere else.</strong></p>
+<h2 id="what-inboxbar-reads">What Inboxbar reads</h2>
+<p>To show your inboxes, Inboxbar reads from Gmail, in your browser,
+using the Gmail sessions you are already signed in to in Chrome:</p>
+<ul>
+<li>which Gmail accounts are signed in, and their unread counts</li>
+<li>the list of conversations you ask for (Unread, Inbox, Sent, or a
+search)</li>
+<li>the full conversation when you open one</li>
+<li>when you press Send, it sends your reply through Gmail</li>
+</ul>
+<h2 id="where-that-data-goes">Where that data goes</h2>
+<p>Nowhere except your own browser.</p>
+<ul>
+<li><strong>No servers.</strong> The makers of Inboxbar run no server
+that receives anything from the extension. There is no account, no
+sign-up, no analytics, no crash reporting, no ads and no tracking.</li>
+<li><strong>Chrome enforces it.</strong> The extension's settings file
+(<a
+href="https://github.com/midovislam/inboxbar/blob/main/extension/manifest.json"><code>manifest.json</code></a>)
+contains a Content Security Policy that allows network connections only
+to <code>mail.google.com</code> and <code>accounts.google.com</code>
+(the second one only to notice when an account is signed out). Images in
+emails may load only from Google's own image proxy. Chrome blocks every
+other connection, so the extension cannot send data anywhere else, even
+by mistake.</li>
+<li><strong>Nothing is stored.</strong> Emails live in the panel's
+memory and are gone when you close it. The extension saves only two
+display settings on your computer: theme and text size. No emails,
+searches or account lists are saved.</li>
+<li><strong>Translation stays on your computer.</strong> The Translate
+button uses Chrome's built-in translator, which runs on your device.
+Chrome may download a language pack from Google the first time; the
+email text itself is not sent.</li>
+<li><strong>Links you click</strong> in an email open in a normal new
+tab, like in Gmail.</li>
+</ul>
+<h2 id="what-inboxbar-changes-in-your-mailbox">What Inboxbar changes in
+your mailbox</h2>
+<p>Only what you ask for: marking conversations read or unread, and
+sending a reply when you press Send. It never deletes, moves or labels
+email.</p>
+<h2 id="sharing-and-selling">Sharing and selling</h2>
+<p>Inboxbar does not sell, share or transfer your data to anyone. It
+does not use your data for advertising, for credit decisions, or to
+train AI models. Inboxbar's use of information received from Gmail
+adheres to the <a
+href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq">Chrome
+Web Store User Data Policy</a>, including the Limited Use
+requirements.</p>
+<h2 id="how-to-check-this-yourself">How to check this yourself</h2>
+<p>The full source code is public in this repository, and every store
+version can be matched to it file by file. See <a
+href="https://midovislam.github.io/inboxbar/#verify">How to
+verify</a>.</p>
+<h2 id="contact">Contact</h2>
+<p>Questions or concerns: <a
+href="https://github.com/midovislam/inboxbar/issues">open an
+issue</a>.</p>
+</main></body></html>

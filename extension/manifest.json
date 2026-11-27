@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Inboxbar for Gmail",
+  "version": "0.19.0",
+  "description": "All your Gmail accounts next to any page: one search, one-click login codes, quick replies. No app, no Gmail tab.",
+  "permissions": [
+    "sidePanel",
+    "alarms",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "https://mail.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "action": {
+    "default_title": "Inboxbar",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "minimum_chrome_version": "116",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://mail.google.com https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://mail.google.com; media-src 'none'; font-src 'self' data:; frame-src 'none'; worker-src 'self'"
+  }
+}
