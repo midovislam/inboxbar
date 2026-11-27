@@ -31,7 +31,7 @@ If you're signed in to several Gmail accounts in Chrome, checking mail means swi
 
 ## Install
 
-**From the Chrome Web Store:** coming soon.
+**From the Chrome Web Store:** [Inboxbar for Gmail](https://chromewebstore.google.com/detail/gpfgphiokokkefekmckcjdchmjkhlieb) (in review; the link works once Google approves it).
 
 **From a release:** download the latest `inboxbar-x.y.z.zip` from [Releases](https://github.com/midovislam/inboxbar/releases), unzip it, then follow steps 2 to 6 below and pick the unzipped folder.
 

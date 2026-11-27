@@ -13,7 +13,7 @@ Google's signatures, and an "update_url" line in manifest.json.
 """
 import io, json, os, sys, urllib.request, zipfile, hashlib
 
-EXTENSION_ID = os.environ.get('INBOXBAR_ID', 'REPLACE_WITH_STORE_ID')
+EXTENSION_ID = os.environ.get('INBOXBAR_ID', 'gpfgphiokokkefekmckcjdchmjkhlieb')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'extension')
 
