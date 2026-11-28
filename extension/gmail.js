@@ -204,11 +204,20 @@ export async function getThread(thread) {
 
 // ---------- read / unread ----------
 
-export async function setUnread(thread, unread) {
-  const labels = unread ? [['^u'], null] : [null, ['^u']];
-  const body = JSON.stringify([null, [[[4, [thread.tid, [null, null, null, null, null, null, [...labels, thread.msgIds]]]]]],
+// Add and remove Gmail system labels on every message of a thread.
+async function changeLabels(thread, add, remove) {
+  const body = JSON.stringify([null, [[[4, [thread.tid, [null, null, null, null, null, null, [add, remove, thread.msgIds]]]]]],
     [1, Date.now(), null, null, [null, 0], null, 1], null, 2]);
   await call(thread.account, 's', body);
+}
+
+export async function setUnread(thread, unread) {
+  await (unread ? changeLabels(thread, ['^u'], null) : changeLabels(thread, null, ['^u']));
+}
+
+// Report spam the way Gmail does: move to Spam, out of the inbox. undo puts it back.
+export async function setSpam(thread, spam) {
+  await (spam ? changeLabels(thread, ['^s'], ['^i']) : changeLabels(thread, ['^i'], ['^s']));
 }
 
 // ---------- reply ----------

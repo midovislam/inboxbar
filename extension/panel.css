@@ -156,4 +156,5 @@ button { font: inherit; }
 .compose .send:disabled { background: var(--blue-off); cursor: default; }
 .compose .hint { margin-left: auto; color: var(--text3); font-size: 12px; }
 
+.toast .undo { margin-left: 14px; background: none; border: 0; padding: 0; color: #a8c7fa; font: inherit; font-weight: 600; cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #303030; color: #f2f2f2; font-size: 13px; padding: 10px 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); z-index: 10; white-space: nowrap; }

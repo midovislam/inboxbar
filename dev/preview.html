@@ -68,7 +68,7 @@ window.fetch = async (url, opts = {}) => {
     const summaries = msgs.map(([id], k) => [id, people(f, k), now - f[5] - (f[7] - 1 - k) * 36e5, f[6] ? ['^u'] : []]);
     return fake(JSON.stringify([null, [[ids[i], [null, summaries], msgs]]]));
   }
-  if (u.pathname.endsWith('/i/s')) return fake('[]');
+  if (u.pathname.endsWith('/i/s')) { (window.sCalls ||= []).push(opts.body); return fake('[]'); }
   return fake('', 404);
 };
 </script>

@@ -1,4 +1,4 @@
-import { discoverAccounts, searchAccount, getThread, setUnread, threadUrl, sendReply, replyTarget, SignedOutError } from './gmail.js';
+import { discoverAccounts, searchAccount, getThread, setUnread, setSpam, threadUrl, sendReply, replyTarget, SignedOutError } from './gmail.js';
 import { findCode, htmlToText } from './otp.js';
 
 const COLORS = ['#1a73e8', '#188038', '#e37400', '#a142f4', '#d93025', '#007b83', '#c5221f', '#9334e6', '#b06000', '#1967d2'];
@@ -93,12 +93,18 @@ function formatDate(ms, long) {
 }
 
 let toastTimer = null;
-function toast(text) {
+// An optional undo shows an Undo button and keeps the message up longer.
+function toast(text, undo) {
   const t = $('toast');
-  t.textContent = text;
+  t.replaceChildren(text);
+  if (undo) {
+    const b = el('button', 'undo', 'Undo');
+    b.addEventListener('click', () => { t.hidden = true; undo(); });
+    t.append(b);
+  }
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
+  toastTimer = setTimeout(() => { t.hidden = true; }, undo ? 6000 : 1800);
 }
 
 async function copy(text) {
@@ -408,6 +414,35 @@ async function toggleRead(t, unread) {
     renderList();
     toast(e instanceof SignedOutError ? 'Sign in to this account again' : 'Could not update Gmail');
   }
+}
+
+// ---------- spam ----------
+
+async function reportSpam(t) {
+  const i = state.threads.indexOf(t);
+  const restore = () => {
+    if (!state.threads.includes(t)) state.threads.splice(Math.max(0, i), 0, t);
+    if (t.unread) t.account.unread = (t.account.unread || 0) + 1;
+    updateBadge();
+    renderList();
+  };
+  if (i >= 0) state.threads.splice(i, 1);
+  if (t.unread) t.account.unread = Math.max(0, (t.account.unread || 0) - 1);
+  if (state.open === t) closeReader();
+  updateBadge();
+  renderList();
+  try {
+    await setSpam(t, true);
+  } catch (e) {
+    restore();
+    toast(e instanceof SignedOutError ? 'Sign in to this account again' : 'Could not update Gmail');
+    return;
+  }
+  toast('Reported as spam', async () => {
+    restore();
+    try { await setSpam(t, false); toast('Moved back to the inbox'); }
+    catch (e) { toast('Could not update Gmail'); }
+  });
 }
 
 // ---------- translate ----------
@@ -831,6 +866,10 @@ $('openGmail').addEventListener('click', () => state.open && openUrl(state.open.
 $('translate').addEventListener('click', translateOpen);
 $('textDown').addEventListener('click', () => setTextScale(textScale - 0.1));
 $('textUp').addEventListener('click', () => setTextScale(textScale + 0.1));
+$('spam').addEventListener('click', () => {
+  const t = state.open;
+  if (t) reportSpam(t);
+});
 $('markUnread').addEventListener('click', () => {
   const t = state.open;
   if (!t) return;
