@@ -13,6 +13,7 @@ async function updateBadge() {
       await chrome.action.setTitle({ title: `Inboxbar\nNo signed-in Gmail found (${time})` });
       return;
     }
+    await notifyNew(accounts).catch(() => {});
     const total = accounts.reduce((s, a) => s + (a.unread || 0), 0);
     await chrome.action.setBadgeBackgroundColor({ color: '#d93025' });
     await chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
@@ -24,6 +25,55 @@ async function updateBadge() {
     await chrome.action.setTitle({ title: `Inboxbar\nCould not check at ${time}: ${e.message || e}` });
   }
 }
+
+// ---------- desktop notifications ----------
+// One notification per new unread inbox email. Seen emails are remembered for this
+// browser session only, so the first check after Chrome starts stays quiet.
+// The bell button in the panel turns this off (stored as notify: false).
+
+async function notifyNew(accounts) {
+  const { notify = true } = await chrome.storage.local.get('notify');
+  const { seen = {} } = await chrome.storage.session.get('seen');
+  const fresh = [];
+  for (const a of accounts) {
+    const ids = (a.latest || []).map(e => e.id);
+    if (seen[a.email]) {
+      const before = new Set(seen[a.email]);
+      // Older than a day means it was unread before and only came back (marked unread, moved back).
+      fresh.push(...a.latest.filter(e => !before.has(e.id) && Date.now() - e.date < 864e5).map(e => ({ ...e, account: a })));
+    }
+    seen[a.email] = [...new Set([...ids, ...(seen[a.email] || [])])].slice(0, 200);
+  }
+  await chrome.storage.session.set({ seen });
+  if (!notify || !fresh.length) return;
+  const many = accounts.length > 1;
+  if (fresh.length > 3) {
+    chrome.notifications.create('inboxbar-many-' + Date.now(), {
+      type: 'basic', iconUrl: 'icons/icon128.png', title: `${fresh.length} new emails`,
+      message: fresh.slice(0, 4).map(e => `${e.from}: ${e.subject}`).join('\n'), priority: 1,
+    });
+    return;
+  }
+  for (const e of fresh) {
+    chrome.notifications.create('inboxbar-' + e.account.n + '-' + e.id, {
+      type: 'basic', iconUrl: 'icons/icon128.png', title: e.from || e.account.email,
+      message: e.subject || '(no subject)', contextMessage: many ? e.account.email : (e.snippet || '').slice(0, 120), priority: 1,
+    });
+  }
+}
+
+// Clicking a notification opens the side panel; if Chrome refuses, it opens Gmail.
+chrome.notifications.onClicked.addListener(async id => {
+  chrome.notifications.clear(id);
+  const win = await chrome.windows.getLastFocused().catch(() => null);
+  try {
+    await chrome.sidePanel.open({ windowId: win.id });
+    if (win) chrome.windows.update(win.id, { focused: true });
+  } catch (e) {
+    const n = id.match(/^inboxbar-(\d+)-/)?.[1] ?? 0;
+    chrome.tabs.create({ url: `https://mail.google.com/mail/u/${n}/#inbox` });
+  }
+});
 
 // Make sure the timer exists every time the background wakes up, not only on
 // install: Chrome can drop alarms after an update or a crash.

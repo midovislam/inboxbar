@@ -37,10 +37,23 @@ async function probeSlot(n) {
     const m = xml.match(/Inbox for ([^<]+)</);
     if (!m) return null;
     const c = xml.match(/<fullcount>(\d+)<\/fullcount>/);
-    return { email: m[1].trim(), unread: c ? Number(c[1]) : 0 };
+    return { email: m[1].trim(), unread: c ? Number(c[1]) : 0, latest: feedEntries(xml) };
   } catch (e) {
     return null;
   }
+}
+
+// The feed also lists the newest unread inbox emails (up to 20). Used for desktop notifications.
+const unxml = s => s.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[\da-f]+);/gi, (_, e) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }[e.toLowerCase()]
+  ?? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1)))));
+function feedEntries(xml) {
+  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => {
+    const tag = t => unxml((e.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [, ''])[1]).trim();
+    const author = (e.match(/<author>([\s\S]*?)<\/author>/) || [, ''])[1];
+    const name = unxml((author.match(/<name>([\s\S]*?)<\/name>/) || [, ''])[1]).trim();
+    const email = unxml((author.match(/<email>([\s\S]*?)<\/email>/) || [, ''])[1]).trim();
+    return { id: tag('id'), subject: tag('title'), snippet: tag('summary'), from: name || email, date: Date.parse(tag('issued')) || 0 };
+  }).filter(x => x.id);
 }
 
 // ---------- session ----------

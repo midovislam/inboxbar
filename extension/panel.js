@@ -41,6 +41,29 @@ $('theme').addEventListener('click', () => {
   toast(THEMES[themePref].label);
 });
 
+// ---------- desktop notifications switch ----------
+// The background shows the notifications; this button only turns them on or off.
+const BELL = {
+  on: 'M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+};
+let notifyOn = true;
+function applyNotify() {
+  const b = $('notify');
+  b.title = b.ariaLabel = notifyOn ? 'Desktop notifications: on' : 'Desktop notifications: off';
+  // Off: the same bell, faded, with a line through it.
+  b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" opacity="${notifyOn ? 1 : .45}" d="${BELL.on}"/>`
+    + (notifyOn ? '' : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>') + '</svg>';
+}
+applyNotify();
+if (globalThis.chrome?.storage) chrome.storage.local.get('notify').then(v => { notifyOn = v.notify !== false; applyNotify(); });
+else $('notify').hidden = true;
+$('notify').addEventListener('click', () => {
+  notifyOn = !notifyOn;
+  chrome.storage.local.set({ notify: notifyOn });
+  applyNotify();
+  toast(notifyOn ? 'Desktop notifications on' : 'Desktop notifications off');
+});
+
 const listView = $('listView'), readView = $('readView'), reader = $('reader');
 applyTheme();
 

@@ -6,7 +6,9 @@
   "permissions": [
     "sidePanel",
     "alarms",
-    "clipboardWrite"
+    "clipboardWrite",
+    "notifications",
+    "storage"
   ],
   "host_permissions": [
     "https://mail.google.com/*"
