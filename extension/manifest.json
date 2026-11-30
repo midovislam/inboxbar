@@ -8,11 +8,21 @@
     "alarms",
     "clipboardWrite",
     "notifications",
-    "storage"
+    "storage",
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "https://mail.google.com/*"
   ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "no_password_popup",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
   "background": {
     "service_worker": "background.js",
     "type": "module"

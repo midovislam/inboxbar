@@ -590,7 +590,12 @@ function reflow(d, avail) {
   for (const n of d.body.querySelectorAll('*')) {
     if (n.offsetWidth <= avail && n.scrollWidth <= avail + 2) continue;
     const tag = n.tagName;
-    if (tag === 'IMG' || tag === 'svg') continue; // images already cap at 100%
+    if (tag === 'IMG' || tag === 'svg') {
+      // Usually capped by the img rule, but an inline max-width (Attio: 536px) beats it.
+      n.style.setProperty('max-width', '100%', 'important');
+      n.style.setProperty('height', 'auto', 'important');
+      continue;
+    }
     n.removeAttribute('width');
     n.style.setProperty('min-width', '0', 'important');
     if (tag === 'TABLE') n.style.setProperty('width', '100%', 'important');
@@ -669,7 +674,8 @@ html{background:transparent}html.dark{color-scheme:dark}html.dark body{color:#e8
     const avail = f.clientWidth;
     // Wide emails (fixed 600px tables): first let them reflow to the panel width,
     // like Gmail's phone app. Shrinking the whole page made the text tiny.
-    if (d.documentElement.scrollWidth > avail + 2) reflow(d, avail);
+    // An email that hides its own overflow does not scroll, so also look for wide pictures.
+    if (d.documentElement.scrollWidth > avail + 2 || [...d.images].some(i => i.offsetWidth > avail + 2)) reflow(d, avail);
     // Whatever still does not fit gets shrunk, as a last resort.
     const w = d.documentElement.scrollWidth;
     const zoom = w > avail + 2 ? String(avail / w) : '';

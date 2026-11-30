@@ -23,6 +23,7 @@ export async function discoverAccounts() {
   const slots = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, (_, n) => probeSlot(n)));
   const accounts = [];
   for (const [n, slot] of slots.entries()) {
+    if (slot === 'signed-out') continue; // a session Gmail no longer accepts: skip it, keep looking
     if (!slot || accounts.some(a => a.email === slot.email)) break;
     accounts.push({ n, ...slot });
   }
@@ -32,6 +33,9 @@ export async function discoverAccounts() {
 async function probeSlot(n) {
   try {
     const r = await fetch(`${ORIGIN}/mail/u/${n}/feed/atom`, { credentials: 'include', redirect: 'manual' });
+    // 401: the slot exists but its session expired. Gmail asks for a password here, and
+    // rules.json strips that request so Chrome does not pop up a sign-in box.
+    if (r.status === 401) return 'signed-out';
     if (r.type === 'opaqueredirect' || r.status !== 200) return null;
     const xml = await r.text();
     const m = xml.match(/Inbox for ([^<]+)</);

@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [{ "header": "www-authenticate", "operation": "remove" }]
+    },
+    "condition": {
+      "urlFilter": "|https://mail.google.com/mail/u/*/feed/atom",
+      "resourceTypes": ["xmlhttprequest", "other"]
+    }
+  }
+]

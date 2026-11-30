@@ -34,6 +34,18 @@ const WIDE = `<table width="600" cellpadding="0" cellspacing="0" align="center" 
 <tr><td style="background:#f2f2f2;padding:40px 48px;font:14px Arial">Olá, aqui é Carolina, tentei contato com você sobre o protocolo 2026812255616.<br><br>Eu vou te ligar novamente. Peço que fique atento(a) a números que não estejam na sua agenda.</td></tr>
 <tr><td style="background:#1e4488;padding:20px 32px;color:#fff;font-size:8px;line-height:10px">Esta mensagem, incluindo seus anexos, pode conter informações privilegiadas e/ou de caráter confidencial, não podendo ser retransmitida sem autorização do remetente.</td></tr></table>
 <p style="font-size:8px">Se você não é o destinatário ou pessoa autorizada para recebê-la, informamos que o seu uso, divulgação, cópia ou arquivamento são proibidos.</p>`;
+// A newsletter whose picture is pinned to 536px by its own inline style (the Attio bug).
+const PINNED = `<div style="max-width:640px;margin:0 auto"><div style="padding:20px;overflow:auto">
+<table role="presentation" align="center" width="100%" style="width:100%;max-width:600px"><tr><td align="center" style="padding:16px 0">
+<table align="center" role="presentation" style="border-collapse:separate;table-layout:fixed;width:536px;max-width:536px" width="536"><tr>
+<td align="center" style="background:#FAFAFB;overflow:hidden;max-width:600px;border:1px solid #E4E7EC;border-radius:20px;max-height:338px;width:536px;padding:0" width="536">
+<div style="max-width:600px;display:block;max-height:336px;text-align:left"><a href="#" style="width:100%;display:block">
+<img src="../store/tile-marquee-1400x560.png" alt="" width="536" style="border-radius:20px;max-height:338px;vertical-align:middle;height:100%;display:block;border:0;width:536px;max-width:536px"></a></div>
+</td></tr></table></td></tr></table>
+<h1 style="font:600 28px/34px Arial;margin:16px 0">Architecture built for agents.</h1>
+<p style="margin:0">Agents need a new kind of software. Something with the guardrails of application software and the scale of infrastructure.</p>
+</div></div>`;
+if (!PROMO) FAKE.unshift([0, 'Newsletter', 'hello@news.example', 'Agents need a new kind of software.', 'Architecture built for agents.', 3 * 6e4, true, 1, true, null, PINNED]);
 if (!PROMO) FAKE.unshift([4, 'Operadora', 'noreply@operadora.example', 'Protocolo 2026812255616 - Tentativa de Contato', 'Olá, aqui é Carolina, tentei contato com você sobre o protocolo.', 5 * 6e4, true, 1, true, null, WIDE]);
 const ids = FAKE.map((f, i) => `thread-f:18${i}${'0'.repeat(16)}`);
 const msgIds = (i, k) => `msg-f:18${i}${k}${'0'.repeat(15)}`;
