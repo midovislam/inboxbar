@@ -45,6 +45,16 @@ const PINNED = `<div style="max-width:640px;margin:0 auto"><div style="padding:2
 <h1 style="font:600 28px/34px Arial;margin:16px 0">Architecture built for agents.</h1>
 <p style="margin:0">Agents need a new kind of software. Something with the guardrails of application software and the scale of infrastructure.</p>
 </div></div>`;
+// A Portuguese receipt: hidden preview line padded with invisible characters (read as Japanese
+// before), and a two-column row that used to squeeze into one letter per line.
+const RECEIPT = `<div style="display:none;max-height:0;overflow:hidden">Sua assinatura foi cancelada${' \u034F \u00AD'.repeat(120)}</div>
+<table width="100%" style="max-width:520px;margin:auto;font-family:Arial"><tr><td style="padding:32px"><h1 style="font-size:40px;margin:0 0 24px">Assinatura Cancelada</h1>
+<table width="100%" style="background:#f5f6f8;border-radius:12px"><tr><td style="padding:20px;font-size:24px;font-weight:bold">Conta Premium Do Online Curriculo <div style="font-weight:normal;color:#666">mensal</div></td></tr></table>
+<table width="100%" style="background:#f5f6f8;border-radius:12px;margin-top:12px;font-size:22px"><tr><td style="padding:20px 60px 20px 20px;color:#666;white-space:nowrap">Em VIGOR A PARTIR de</td><td style="padding:20px;text-align:right">30 de nov. de 2026</td></tr>
+<tr><td style="padding:20px;color:#666">Quantia</td><td style="padding:20px;text-align:right">R$ 144,00/mês (Impostos incluídos)</td></tr>
+<tr><td style="padding:20px;color:#666">Forma de pagamento</td><td style="padding:20px;text-align:right">pix</td></tr></table>
+<p style="font-size:18px;color:#555">Resume.io utiliza a Paddle para gerenciar pagamentos e pedidos. Caso tenha alguma dúvida, fale conosco.</p></td></tr></table>`;
+if (!PROMO) FAKE.unshift([1, 'Resume.io', 'help@paddle.example', 'Assinatura Cancelada', 'Sua assinatura foi cancelada', 2 * 6e4, true, 1, true, null, RECEIPT]);
 if (!PROMO) FAKE.unshift([0, 'Newsletter', 'hello@news.example', 'Agents need a new kind of software.', 'Architecture built for agents.', 3 * 6e4, true, 1, true, null, PINNED]);
 if (!PROMO) FAKE.unshift([4, 'Operadora', 'noreply@operadora.example', 'Protocolo 2026812255616 - Tentativa de Contato', 'Olá, aqui é Carolina, tentei contato com você sobre o protocolo.', 5 * 6e4, true, 1, true, null, WIDE]);
 const ids = FAKE.map((f, i) => `thread-f:18${i}${'0'.repeat(16)}`);

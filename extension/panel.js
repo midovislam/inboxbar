@@ -478,20 +478,20 @@ const myLang = (navigator.language || 'en').split('-')[0];
 const langName = code => { try { return new Intl.DisplayNames([navigator.language], { type: 'language' }).of(code); } catch { return code; } };
 
 async function detectLang(text) {
-  text = text.trim().slice(0, 1500);
+  text = text.replace(INVISIBLE, '').trim().slice(0, 1500);
   if (!text) return null;
   // Chrome's extension language check: built in, no download needed.
   try {
     const r = await chrome.i18n.detectLanguage(text);
     const top = r?.languages?.sort((a, b) => b.percentage - a.percentage)[0];
-    if (top && top.language !== 'und' && top.percentage >= 40) return top.language.split('-')[0];
+    if (top && top.language !== 'und' && top.percentage >= 40 && scriptFits(top.language, text)) return top.language.split('-')[0];
   } catch {}
   if (!('LanguageDetector' in self)) return null;
   try {
     const det = await LanguageDetector.create();
     const [top] = await det.detect(text);
     det.destroy?.();
-    return top && top.confidence > 0.4 && top.detectedLanguage !== 'und' ? top.detectedLanguage.split('-')[0] : null;
+    return top && top.confidence > 0.4 && top.detectedLanguage !== 'und' && scriptFits(top.detectedLanguage, text) ? top.detectedLanguage.split('-')[0] : null;
   } catch { return null; }
 }
 
@@ -514,11 +514,44 @@ function textNodes() {
 // One translation state for the open conversation.
 let tr = null; // { t, full, from, originals, busy, links: [] }
 
+// Newsletters hide a preview line padded with invisible characters (U+034F, soft hyphens,
+// zero-width spaces). A sample made mostly of those reads as Japanese to Chrome, so drop
+// hidden elements and invisible characters before guessing the language.
+const INVISIBLE = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]/g;
+function visibleText(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('style,script,head,title,[hidden]').forEach(e => e.remove());
+  doc.querySelectorAll('[style]').forEach(e => {
+    if (/display\s*:\s*none|visibility\s*:\s*hidden|max-height\s*:\s*0|font-size\s*:\s*0|opacity\s*:\s*0(?![.\d])/i.test(e.getAttribute('style'))) e.remove();
+  });
+  // Keep words in neighboring cells and paragraphs apart ("Cancelada" + "Conta", not "CanceladaConta").
+  doc.querySelectorAll('td,th,p,div,li,h1,h2,h3,h4,h5,h6,br,tr').forEach(e => e.after(' '));
+  return (doc.body?.textContent || '').replace(INVISIBLE, '').replace(/\s+/g, ' ').trim();
+}
+
 function sampleText(t, full) {
   // The newest message, start of it: footers often repeat legal text in other languages.
   const last = full.messages.at(-1);
-  const body = last ? htmlToText(last.parts.filter(p => !p.quoted).map(p => p.html).join(' ')).slice(0, 800) : '';
+  const body = last ? visibleText(last.parts.filter(p => !p.quoted).map(p => p.html).join(' ')).slice(0, 1200) : '';
   return `${t.subject || ''}\n${body}`;
+}
+
+// A guess must match the letters actually used: Japanese needs kana or kanji, Russian Cyrillic,
+// and so on. A language written in Latin letters needs mostly Latin letters.
+const SCRIPTS = [
+  [/^(ja|zh|ko)$/, /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g],
+  [/^(ru|uk|bg|sr|be|mk|kk|ky|mn|tg)$/, /[\u0400-\u04ff]/g],
+  [/^(ar|fa|ur|ps)$/, /[\u0600-\u06ff]/g],
+  [/^(he|yi)$/, /[\u0590-\u05ff]/g],
+  [/^el$/, /[\u0370-\u03ff]/g],
+  [/^th$/, /[\u0e00-\u0e7f]/g],
+  [/^(hi|mr|ne)$/, /[\u0900-\u097f]/g],
+];
+function scriptFits(lang, text) {
+  const letters = (text.match(/\p{L}/gu) || []).length || 1;
+  const rule = SCRIPTS.find(([re]) => re.test(lang));
+  const share = re => (text.match(re) || []).length / letters;
+  return rule ? share(rule[1]) > 0.3 : share(/[A-Za-z\u00C0-\u024F]/g) > 0.5;
 }
 
 const trLabel = () => `Translate to ${langName(myLang)}`;
@@ -653,7 +686,7 @@ function emailFrame(html) {
   f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
   f.setAttribute('referrerpolicy', 'no-referrer');
   f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank">
-<style>html,body{margin:0;padding:0}body{font:14px/1.5 Roboto,Arial,sans-serif;color:#1f1f1f;overflow-wrap:anywhere}
+<style>html,body{margin:0;padding:0}body{font:14px/1.5 Roboto,Arial,sans-serif;color:#1f1f1f;overflow-wrap:break-word}
 img{max-width:100%;height:auto}pre{white-space:pre-wrap}a{color:#0b57d0}blockquote{margin:0 0 0 8px;padding-left:8px;border-left:1px solid #ccc}
 html{background:transparent}html.dark{color-scheme:dark}html.dark body{color:#e8eaed}html.dark a{color:#a8c7fa}html.dark blockquote{border-color:#555}html.card body{padding:12px}</style>
 </head><body>${html}</body></html>`;
