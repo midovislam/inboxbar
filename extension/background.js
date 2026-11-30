@@ -89,5 +89,10 @@ chrome.alarms.onAlarm.addListener(a => { if (a.name === ALARM) updateBadge(); })
 chrome.runtime.onInstalled.addListener(() => updateBadge());
 chrome.runtime.onStartup.addListener(() => updateBadge());
 // The panel asks for a fresh count after it marks something read or unread.
-chrome.runtime.onMessage.addListener(m => { if (m === 'badge') updateBadge(); });
+chrome.runtime.onMessage.addListener((m, _, reply) => {
+  if (m === 'badge') updateBadge();
+  // The panel asks here for the account list. Checked from a page, an expired session makes
+  // Chrome pop up a username and password box; the background has no page, so it never does.
+  if (m === 'accounts') { discoverAccounts().then(reply, () => reply([])); return true; }
+});
 ensureAlarm();

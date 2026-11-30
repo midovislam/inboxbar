@@ -160,7 +160,9 @@ function labelAccounts(accts) {
 
 async function loadAccounts() {
   try {
-    state.accounts = labelAccounts(await discoverAccounts());
+    // Inside the extension, ask the background (see background.js); the dev preview has no background.
+    const found = globalThis.chrome?.runtime?.id ? await chrome.runtime.sendMessage('accounts') : await discoverAccounts();
+    state.accounts = labelAccounts(found || []);
   } catch (e) {
     state.accounts = [];
   }
