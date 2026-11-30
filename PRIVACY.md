@@ -33,7 +33,7 @@ Inboxbar does not sell, share or transfer your data to anyone. It does not use y
 
 ## How to check this yourself
 
-The full source code is public in this repository, and every store version can be matched to it file by file. See [How to verify](https://midovislam.github.io/inboxbar/#verify).
+The full source code is public in this repository, and every store version can be matched to it file by file. See [How to verify](https://inboxbar.com/#verify).
 
 ## Contact
 

@@ -2,7 +2,7 @@
 
 <img src="docs/img/icon.png" width="72" align="right" alt="">
 
-[Website](https://midovislam.github.io/inboxbar/) · [Privacy policy](PRIVACY.md) · [How to verify it](#proof-that-nothing-leaves-your-browser)
+[Website](https://inboxbar.com/) · [Privacy policy](PRIVACY.md) · [How to verify it](#proof-that-nothing-leaves-your-browser)
 
 **All your Gmail accounts, right next to whatever you're browsing.**
 

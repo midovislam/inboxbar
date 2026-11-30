@@ -52,7 +52,7 @@ Inboxbar is not made by or affiliated with Google. Gmail is a trademark of Googl
 - Marquee (1400x560, optional): `tile-marquee-1400x560.png`
 - Video (optional): upload `promo/inboxbar-promo.mp4` to YouTube and paste the link
 
-**Website:** https://midovislam.github.io/inboxbar/
+**Website:** https://inboxbar.com/
 **Support:** https://github.com/midovislam/inboxbar/issues
 
 ## Privacy practices tab
@@ -79,7 +79,7 @@ Note for the form: this data is only processed locally in the user's browser to 
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose
 - I do not use or transfer user data to determine creditworthiness or for lending purposes
 
-**Privacy policy URL:** https://midovislam.github.io/inboxbar/privacy.html
+**Privacy policy URL:** https://inboxbar.com/privacy.html
 
 ## Distribution tab
 
