@@ -105,17 +105,33 @@ const cur = $('cur');
 let cx = 1000, cy = 640;
 cur.style.transform = `translate(${cx}px, ${cy}px)`;
 
-const SCENES = [
-  ['Always next to you', 'Your Gmail, right next to your browsing', 'All your accounts live in Chrome\'s side panel. No app to install, no slow Gmail tab to open.'],
-  ['Fastest code copy', 'A site wants a code? One click', 'The code is already in the panel. Copy, paste, you\'re in.'],
-  ['One search across all', 'One search, every account', 'Type once. Results from all your Gmail accounts in about two seconds.'],
-  ['One-line replies', 'Answer without leaving the page', 'Type a line under the email, press Send. It goes out from the right account.'],
-];
+const RU = new URLSearchParams(location.search).has('ru');
+// English order: code first. Russian (Telegram) order: the search pain first, then every unread with replies, the code last.
+const SCENES = RU ? {
+  search: ['Поиск по всем почтам', 'Где было то письмо?', 'Не нужно открывать каждую почту по очереди. Один запрос, результаты из всех ящиков за пару секунд.'],
+  unread: ['Всё в одном окне', 'Все непрочитанные в одном списке', 'Письма из всех почт рядом с сайтом, на котором вы работаете. Gmail открывать не нужно.'],
+  reply: ['Мгновенный ответ', 'Ответ одной строкой', 'Пишете строку под письмом, жмёте «Отправить». Уходит с нужного ящика.'],
+  code: ['И бонус', 'Код для входа в один клик', 'Сайт прислал код? Он уже в панели. Скопировали, вставили, вошли.'],
+} : {
+  arrive: ['Always next to you', 'Your Gmail, right next to your browsing', 'All your accounts live in Chrome\'s side panel. No app to install, no slow Gmail tab to open.'],
+  code: ['Fastest code copy', 'A site wants a code? One click', 'The code is already in the panel. Copy, paste, you\'re in.'],
+  search: ['One search across all', 'One search, every account', 'Type once. Results from all your Gmail accounts in about two seconds.'],
+  reply: ['One-line replies', 'Answer without leaving the page', 'Type a line under the email, press Send. It goes out from the right account.'],
+};
+const ORDER = RU ? ['search', 'unread', 'reply', 'code'] : ['arrive', 'code', 'search', 'reply'];
+if (RU) {
+  document.documentElement.lang = 'ru';
+  document.querySelector('[data-s="email"]').innerHTML = '<h3>Вход</h3><p>Пришлём код на почту. Пароль не нужен.</p><div class="field">alex@gmail.com</div><div class="btn" id="sendCode">Прислать код</div>';
+  document.querySelector('[data-s="code"]').innerHTML = '<h3>Проверьте почту</h3><p>Введите 6-значный код, который мы отправили на alex@gmail.com</p><div class="boxes" id="boxes"><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="btn" id="verify">Войти</div>';
+  document.querySelector('[data-s="done"]').innerHTML = '<div class="ok">✓</div><h3>Готово</h3><p>Вход за 9 секунд. Gmail даже не открывали.</p>';
+  $('end').querySelectorAll('p')[0].textContent = 'Все ваши почты Gmail в одной панели Chrome. Без приложения и без вкладки Gmail.';
+  $('end').querySelectorAll('p')[1].textContent = 'Бесплатно. Открытый код. Ничего не уходит из браузера.';
+}
 
 async function caption(i) {
   $('cap').classList.add('out');
   await sleep(350);
-  const [step, title, sub] = SCENES[i];
+  const [step, title, sub] = SCENES[ORDER[i]];
   $('step').textContent = step; $('title').textContent = title; $('sub').textContent = sub;
   [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
   $('cap').classList.remove('out');
@@ -167,72 +183,97 @@ async function play() {
   w.navigator.clipboard.writeText = async () => {}; // no real clipboard while recording
   // The code email has not arrived yet: hide it until the site sends it.
   const st = F().createElement('style');
-  st.textContent = '@keyframes arrive{from{background:#fef7e0;transform:translateY(-8px);opacity:0}to{background:#fef7e0;opacity:1}} .arrive{animation:arrive .5s ease-out;background:#fef7e0;transition:background 1.5s}';
+  st.textContent = '@keyframes arrive{from{background:#fef7e0;transform:translateY(-8px);opacity:0}to{background:#fef7e0;opacity:1}} .arrive{animation:arrive .5s ease-out;background:#fef7e0;transition:background 1.5s} body.nocode #list a.r:has(.codechip){display:none}';
   F().head.append(st);
-  const codeRow = F().querySelector('#list .codechip').closest('a.r');
-  codeRow.style.display = 'none';
+  // A class, not an inline style: the list re-renders after a search and would bring the row back.
+  const codeRow = () => F().querySelector('#list .codechip').closest('a.r');
+  F().body.classList.add('nocode');
   await sleep(300);
   window.__start = true;
 
-  // 1. Always next to you: sign in on a site, the code lands in the panel
-  await caption(0);
-  await sleep(1500);
-  await clickStage($('sendCode'));
-  $('site').dataset.state = 'code';
-  $('boxes').classList.add('focus');
-  await sleep(1200);
-  codeRow.style.display = '';
-  codeRow.classList.add('arrive');
-  $('badge').textContent = '3';
-  await sleep(1500);
-  codeRow.style.background = '';
+  let unread = 2;
+  const badge = d => { unread += d; $('badge').textContent = String(unread); };
 
-  // 2. Fastest code copy
-  await caption(1);
-  const chip = F().querySelector('#list .codechip');
-  await sleep(500);
-  await click(chip);
-  await sleep(900);
-  await clickStage($('boxes'));
-  const code = chip.textContent.trim();
-  const boxes = [...$('boxes').children];
-  boxes.forEach((b, i) => { b.textContent = code[i] || ''; });
-  $('boxes').classList.remove('focus');
-  $('boxes').classList.add('filled');
-  await sleep(700);
-  await clickStage($('verify'));
-  $('site').dataset.state = 'done';
-  await sleep(1800);
+  async function codeArrives() {
+    await clickStage($('sendCode'));
+    $('site').dataset.state = 'code';
+    $('boxes').classList.add('focus');
+    await sleep(1200);
+    F().body.classList.remove('nocode');
+    codeRow().classList.add('arrive');
+    badge(1);
+    await sleep(1500);
+    codeRow().style.background = '';
+  }
 
-  // 3. One search across all
-  await caption(2);
-  await click(F().getElementById('q'), 0.3);
-  await type(F().getElementById('q'), 'invoice');
-  await waitFor(() => /results/.test(F().getElementById('meta').textContent));
-  await sleep(500);
-  await move(at(F().querySelector('#list a.r:nth-child(3)'), 0.6, 0.5));
-  await sleep(1400);
-  await click(F().getElementById('clear'));
-  F().getElementById('q').blur();
-  await waitFor(() => F().querySelector('#list a.r'));
-  await sleep(500);
+  const run = {
+    // Always next to you: sign in on a site, the code lands in the panel
+    async arrive() { await sleep(1500); await codeArrives(); },
 
-  // 4. One-line reply
-  await caption(3);
-  const maria = await waitFor(() => [...F().querySelectorAll('#list a.r')].find(a => a.textContent.includes('Q4 invoice')));
-  await click(maria, 0.4, 0.4);
-  await waitFor(() => F().querySelector('.replybar .pill'));
-  $('badge').textContent = '2';
-  await sleep(800);
-  const reader = F().getElementById('reader');
-  reader.scrollTo({ top: reader.scrollHeight, behavior: 'smooth' });
-  await sleep(700);
-  await click(F().querySelector('.replybar .pill'));
-  await sleep(300);
-  await type(F().querySelector('.compose textarea'), 'Sure, resending it now.', 55);
-  await sleep(400);
-  await click(F().querySelector('.compose .send'));
-  await sleep(1600);
+    async code() {
+      if (RU) { await sleep(600); await codeArrives(); }
+      const chip = F().querySelector('#list .codechip');
+      await sleep(500);
+      await click(chip);
+      await sleep(900);
+      await clickStage($('boxes'));
+      const code = chip.textContent.trim();
+      const boxes = [...$('boxes').children];
+      boxes.forEach((b, i) => { b.textContent = code[i] || ''; });
+      $('boxes').classList.remove('focus');
+      $('boxes').classList.add('filled');
+      await sleep(700);
+      await clickStage($('verify'));
+      $('site').dataset.state = 'done';
+      await sleep(1800);
+    },
+
+    async search() {
+      if (RU) await sleep(1200);
+      await click(F().getElementById('q'), 0.3);
+      await type(F().getElementById('q'), 'invoice');
+      await waitFor(() => /results/.test(F().getElementById('meta').textContent));
+      await sleep(500);
+      await move(at(F().querySelector('#list a.r:nth-child(3)'), 0.6, 0.5));
+      await sleep(1400);
+      await click(F().getElementById('clear'));
+      F().getElementById('q').blur();
+      await waitFor(() => F().querySelector('#list a.r'));
+      await sleep(500);
+    },
+
+    // Every unread from every account in one list: walk the cursor down the rows
+    async unread() {
+      const rows = [...F().querySelectorAll('#list a.r')].filter(r => r.offsetHeight).slice(0, 4);
+      await move(at(F().getElementById('scope')));
+      await sleep(600);
+      for (const r of rows) { await move(at(r, 0.75, 0.5)); await sleep(350); }
+      await sleep(600);
+    },
+
+    async reply() {
+      const maria = await waitFor(() => [...F().querySelectorAll('#list a.r')].find(a => a.textContent.includes('Q4 invoice')));
+      await click(maria, 0.4, 0.4);
+      await waitFor(() => F().querySelector('.replybar .pill'));
+      badge(-1);
+      await sleep(800);
+      const reader = F().getElementById('reader');
+      reader.scrollTo({ top: reader.scrollHeight, behavior: 'smooth' });
+      await sleep(700);
+      await click(F().querySelector('.replybar .pill'));
+      await sleep(300);
+      await type(F().querySelector('.compose textarea'), 'Sure, resending it now.', 55);
+      await sleep(400);
+      await click(F().querySelector('.compose .send'));
+      await sleep(1600);
+      if (RU) { // back to the list, ready for the code scene
+        F().getElementById('back')?.click();
+        await sleep(600);
+      }
+    },
+  };
+
+  for (let i = 0; i < ORDER.length; i++) { await caption(i); await run[ORDER[i]](); }
 
   $('end').classList.add('on');
   await sleep(3200);

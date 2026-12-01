@@ -1,6 +1,6 @@
 // Records dev/promo.html to frames with headless Chrome, then makes an MP4 and a GIF with ffmpeg.
 // Usage: serve the repo root on :8765 (python3 -m http.server 8765), then
-//   node dev/record.mjs <output folder>
+//   node dev/record.mjs <output folder> [page url]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +9,7 @@ const OUT = process.argv[2] || 'promo-out';
 const FRAMES = join(OUT, 'frames');
 const FPS = 25;
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const URL_ = 'http://localhost:8765/dev/promo.html';
+const URL_ = process.argv[3] || 'http://localhost:8765/dev/promo.html'; // e.g. ...promo.html?ru for the Russian cut
 
 rmSync(FRAMES, { recursive: true, force: true });
 mkdirSync(FRAMES, { recursive: true });
