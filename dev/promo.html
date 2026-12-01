@@ -53,6 +53,25 @@
   .cursor.click .ring { animation: ping .45s ease-out; }
   @keyframes ping { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 
+  /* Russian cut opening: the problem, a Gmail tab per account */
+  .mess { position: absolute; inset: 0; background: #fff; z-index: 5; transition: opacity .5s; display: flex; flex-direction: column; }
+  .mess.off { opacity: 0; pointer-events: none; }
+  .mess .tabs { height: 44px; background: #dfe3eb; display: flex; align-items: flex-end; padding: 0 10px 0 78px; gap: 2px; flex: none; }
+  .mess .tab { width: 128px; height: 34px; border-radius: 9px 9px 0 0; display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 12px; color: #444746; white-space: nowrap; overflow: hidden; }
+  .mess .tab.on { background: #fff; color: #1f1f1f; }
+  .mess .tab b { width: 14px; height: 11px; border-radius: 2px; background: #ea4335; flex: none; }
+  .mess .tl3 { position: absolute; left: 14px; top: 16px; display: flex; gap: 8px; }
+  .mess .tl3 span { width: 12px; height: 12px; border-radius: 6px; }
+  .mess .g { flex: 1; display: flex; background: #f6f8fc; }
+  .mess .side { width: 150px; padding: 18px 14px; }
+  .mess .side .logo { font-weight: 600; color: #5f6368; font-size: 18px; margin-bottom: 18px; }
+  .mess .side i { display: block; height: 10px; border-radius: 5px; background: #e1e5ea; margin: 0 0 14px; }
+  .mess .main { flex: 1; padding: 16px 18px 0 0; }
+  .mess .sbar { height: 42px; border-radius: 21px; background: #e9eef6; display: flex; align-items: center; padding: 0 18px; font-size: 15px; color: #1f1f1f; gap: 10px; }
+  .mess .who { margin-left: auto; font-size: 12px; color: #5f6368; }
+  .mess .res { margin-top: 18px; background: #fff; border-radius: 14px; height: 470px; padding: 26px; font-size: 15px; color: #5f6368; }
+  .mess .res .hit { display: flex; gap: 12px; color: #1f1f1f; font-weight: 600; font-size: 14px; padding: 10px 12px; border-radius: 8px; background: #fef7e0; }
+
   .end { position: absolute; inset: 0; background: #0b57d0; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity .5s; z-index: 30; }
   .end.on { opacity: 1; }
   .end img { width: 84px; height: 84px; margin-bottom: 22px; background: #fff; border-radius: 22px; padding: 12px; }
@@ -108,6 +127,7 @@ cur.style.transform = `translate(${cx}px, ${cy}px)`;
 const RU = new URLSearchParams(location.search).has('ru');
 // English order: code first. Russian (Telegram) order: the search pain first, then every unread with replies, the code last.
 const SCENES = RU ? {
+  pain: ['Знакомо?', 'Больше одной почты Gmail?', 'Тогда вы знаете, как это неудобно: вкладка на каждый ящик, вечные переключения, и искать письмо приходится в каждой почте по очереди.'],
   search: ['Поиск по всем почтам', 'Где было то письмо?', 'Не нужно открывать каждую почту по очереди. Один запрос, результаты из всех ящиков за пару секунд.'],
   unread: ['Всё в одном окне', 'Все непрочитанные в одном списке', 'Письма из всех почт рядом с сайтом, на котором вы работаете. Gmail открывать не нужно.'],
   reply: ['Мгновенный ответ', 'Ответ одной строкой', 'Пишете строку под письмом, жмёте «Отправить». Уходит с нужного ящика.'],
@@ -118,9 +138,18 @@ const SCENES = RU ? {
   search: ['One search across all', 'One search, every account', 'Type once. Results from all your Gmail accounts in about two seconds.'],
   reply: ['One-line replies', 'Answer without leaving the page', 'Type a line under the email, press Send. It goes out from the right account.'],
 };
-const ORDER = RU ? ['search', 'unread', 'reply', 'code'] : ['arrive', 'code', 'search', 'reply'];
+const ORDER = RU ? ['pain', 'search', 'unread', 'reply', 'code'] : ['arrive', 'code', 'search', 'reply'];
+const ACCOUNTS = ['alex@acme.com', 'alex@studio.design', 'alex@startup.io', 'alex@gmail.com', 'alex.home@gmail.com'];
 if (RU) {
   document.documentElement.lang = 'ru';
+  $('dots').append(document.createElement('i'));
+  const m = document.createElement('div');
+  m.className = 'mess'; m.id = 'mess';
+  m.innerHTML = '<div class="tl3"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>'
+    + '<div class="tabs">' + ACCOUNTS.map((a, i) => `<div class="tab${i ? '' : ' on'}"><b></b>${a.split('@')[0]}@${a.split('@')[1].split('.')[0]}</div>`).join('') + '</div>'
+    + '<div class="g"><div class="side"><div class="logo">Gmail</div><i style="width:80%"></i><i style="width:60%"></i><i style="width:70%"></i><i style="width:50%"></i></div>'
+    + '<div class="main"><div class="sbar">🔍 <span id="mq">notion</span><span class="who" id="mwho"></span></div><div class="res" id="mres"></div></div></div>';
+  $('win').append(m);
   document.querySelector('[data-s="email"]').innerHTML = '<h3>Вход</h3><p>Пришлём код на почту. Пароль не нужен.</p><div class="field">alex@gmail.com</div><div class="btn" id="sendCode">Прислать код</div>';
   document.querySelector('[data-s="code"]').innerHTML = '<h3>Проверьте почту</h3><p>Введите 6-значный код, который мы отправили на alex@gmail.com</p><div class="boxes" id="boxes"><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="btn" id="verify">Войти</div>';
   document.querySelector('[data-s="done"]').innerHTML = '<div class="ok">✓</div><h3>Готово</h3><p>Вход за 9 секунд. Gmail даже не открывали.</p>';
@@ -207,6 +236,30 @@ async function play() {
   }
 
   const run = {
+    // The problem: one Gmail tab per account, search each one in turn
+    async pain() {
+      const tabs = [...$('mess').querySelectorAll('.tab')];
+      const show = i => {
+        tabs.forEach((t, k) => t.classList.toggle('on', k === i));
+        $('mwho').textContent = ACCOUNTS[i];
+        $('mres').textContent = 'Загрузка…';
+      };
+      show(0);
+      await sleep(900);
+      $('mres').textContent = 'Писем не найдено';
+      await sleep(900);
+      for (let i = 1; i < 4; i++) {
+        await clickStage(tabs[i]);
+        show(i);
+        await sleep(700);
+        if (i < 3) { $('mres').textContent = 'Писем не найдено'; await sleep(700); }
+        else $('mres').innerHTML = '<div class="hit">Notion<span style="font-weight:400;color:#5f6368">Добро пожаловать в Notion! Подтвердите адрес…</span></div>';
+      }
+      await sleep(1600);
+      $('mess').classList.add('off');
+      await sleep(500);
+    },
+
     // Always next to you: sign in on a site, the code lands in the panel
     async arrive() { await sleep(1500); await codeArrives(); },
 
