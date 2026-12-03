@@ -73,7 +73,9 @@ button { font: inherit; }
 .menu .k { margin-left: auto; padding-left: 10px; font-size: 12px; color: var(--text3); }
 .menu .k.bad { color: #d93025; font-weight: 600; }
 
-.meta { flex: 0 0 auto; font-size: 12px; color: var(--text3); padding: 0 16px 8px; min-height: 22px; }
+.meta { flex: 0 0 auto; font-size: 12px; color: var(--text3); padding: 0 16px 8px; min-height: 22px; display: flex; align-items: center; gap: 8px; }
+.meta .allread { margin-left: auto; border: 0; background: none; padding: 2px 6px; margin-right: -6px; border-radius: 6px; font: inherit; font-weight: 600; color: var(--link); cursor: pointer; white-space: nowrap; }
+.meta .allread:hover { background: var(--hover); }
 
 #alerts:empty { display: none; }
 .alert { margin: 0 12px 8px; padding: 8px 12px; border-radius: 10px; background: var(--alert-bg); color: var(--alert-ink); font-size: 12.5px; display: flex; align-items: center; gap: 8px; }
@@ -151,6 +153,8 @@ button { font: inherit; }
 .compose { margin: 14px 16px 0; border-radius: 12px; box-shadow: 0 1px 3px rgba(var(--shade), .3), 0 4px 8px 3px rgba(var(--shade), .15); background: var(--surface); padding: 6px 14px 12px; }
 .compose .to { font-size: 13px; color: var(--text2); padding: 6px 0; border-bottom: 1px solid var(--chip2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compose .to .lbl { color: var(--text3); margin-right: 8px; }
+.compose .to:has(.toinput) { display: flex; align-items: center; }
+.compose .toinput { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13px; color: var(--text); padding: 2px 0; }
 .compose textarea { display: block; width: 100%; box-sizing: border-box; border: 0; outline: 0; resize: vertical; font: inherit; font-size: 14px; line-height: 1.5; padding: 12px 0 14px; min-height: 180px; max-height: 60vh; color: var(--text); background: transparent; }
 .compose .actions { display: flex; align-items: center; gap: 8px; }
 .compose .send { height: 36px; padding: 0 22px; border: 0; border-radius: 18px; background: var(--blue); color: #fff; font-weight: 500; font-size: 13.5px; cursor: pointer; }

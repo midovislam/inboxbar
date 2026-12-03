@@ -1,4 +1,4 @@
-import { discoverAccounts, searchAccount, getThread, setUnread, setSpam, threadUrl, sendReply, replyTarget, SignedOutError } from './gmail.js';
+import { discoverAccounts, searchAccount, getThread, setUnread, setSpam, threadUrl, sendReply, sendForward, replyTarget, SignedOutError } from './gmail.js';
 import { findCode, htmlToText } from './otp.js';
 
 // A Gmail link that opens the conversation on this one email. Messages sent from here have no Gmail id yet: open the conversation.
@@ -328,6 +328,8 @@ function renderList() {
     list.scrollTop = scroll;
     if (focusKey) list.querySelector(`a.r[data-key="${CSS.escape(focusKey)}"]`)?.focus();
   }
+  const allRead = meta.querySelector('.allread');
+  if (allRead) allRead.hidden = !ts.some(t => t.unread);
   renderAlerts();
 }
 
@@ -367,6 +369,13 @@ function setMeta(started, done) {
   if (done < total) { meta.textContent = `${plural(n, 'result')} so far, ${total - done} still loading…`; return; }
   const secs = started ? ` · ${((performance.now() - started) / 1000).toFixed(1)} s` : '';
   meta.textContent = state.query ? `${plural(n, 'result')} in ${where}${secs}` : `${VIEWS[state.view].label} · ${plural(n, 'conversation')} · ${where}${secs}`;
+  if (visibleThreads().some(t => t.unread)) {
+    const b = el('button', 'allread', 'Mark all read');
+    b.type = 'button';
+    b.title = 'Mark every unread conversation in this list as read';
+    b.addEventListener('click', markAllRead);
+    meta.append(b);
+  }
 }
 
 // Load the current view: the unified inbox when the box is empty, otherwise the search.
@@ -444,6 +453,40 @@ async function toggleRead(t, unread) {
     renderList();
     toast(e instanceof SignedOutError ? 'Sign in to this account again' : 'Could not update Gmail');
   }
+}
+
+// Every unread conversation in the list at once, a few requests at a time. Undo puts them back.
+async function markAllRead() {
+  const ts = visibleThreads().filter(t => t.unread);
+  if (!ts.length) return;
+  const flip = (list, unread) => {
+    for (const t of list) {
+      t.unread = unread;
+      t.account.unread = Math.max(0, (t.account.unread || 0) + (unread ? 1 : -1));
+    }
+    updateBadge();
+    renderList();
+    setMeta(null, state.accounts.length);
+  };
+  const send = async (list, unread) => {
+    const failed = [];
+    for (let i = 0; i < list.length; i += 4) {
+      await Promise.all(list.slice(i, i + 4).map(t => setUnread(t, unread).catch(() => failed.push(t))));
+    }
+    return failed;
+  };
+  flip(ts, false);
+  const failed = await send(ts, false);
+  if (failed.length) {
+    flip(failed, true);
+    toast(`Could not mark ${plural(failed.length, 'conversation')} as read`);
+    return;
+  }
+  toast(`Marked ${plural(ts.length, 'conversation')} as read`, async () => {
+    flip(ts, true);
+    const back = await send(ts, true);
+    if (back.length) { flip(back, false); toast('Could not update Gmail'); }
+  });
 }
 
 // ---------- spam ----------
@@ -857,23 +900,38 @@ async function openThread(t) {
   });
 
   const bar = el('div', 'replybar');
-  const reply = el('button', 'pill');
-  reply.type = 'button';
-  reply.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>';
-  reply.append('Reply');
+  const pill = (svg, label) => { const b = el('button', 'pill'); b.type = 'button'; b.innerHTML = svg; b.append(label); return b; };
+  const reply = pill('<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>', 'Reply');
+  const forward = pill('<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>', 'Forward');
   const inGmail = el('button', 'pill', 'Open in Gmail');
   inGmail.type = 'button';
   inGmail.addEventListener('click', () => openUrl(t.url, true));
-  bar.append(reply, inGmail);
+  bar.append(reply, forward, inGmail);
   frag.append(bar);
+  // One box at a time under the conversation; Cancel brings the buttons back.
+  const show = box => { bar.hidden = true; box.hidden = false; box.querySelector('input, textarea').focus(); box.scrollIntoView({ block: 'nearest' }); };
+  const hide = box => () => { box.hidden = true; bar.hidden = false; };
   const target = replyTarget(t, full.messages);
   if (target) {
-    const box = composer(t, full, target, () => { box.hidden = true; bar.hidden = false; });
+    const box = composer(t, full, { target, onCancel: () => hide(box)() });
     box.hidden = true;
-    reply.addEventListener('click', () => { bar.hidden = true; box.hidden = false; box.querySelector('textarea').focus(); box.scrollIntoView({ block: 'nearest' }); });
+    reply.addEventListener('click', () => show(box));
     frag.append(box);
   } else {
     reply.addEventListener('click', () => openUrl(t.url, true));
+  }
+  const fwdOrig = [...full.messages].reverse().find(m => m.fromEmail) || null;
+  if (fwdOrig && !fwdOrig.attachments?.length) {
+    const box = composer(t, full, { forward: fwdOrig, onCancel: () => hide(box)() });
+    box.hidden = true;
+    forward.addEventListener('click', () => show(box));
+    frag.append(box);
+  } else {
+    // Attachments can't be carried over from here: forward in Gmail, opened on that email.
+    forward.addEventListener('click', () => {
+      if (fwdOrig) toast('Has attachments: forward it in Gmail');
+      openUrl(fwdOrig ? messageUrl(t, fwdOrig) : t.url, true);
+    });
   }
   reader.replaceChildren(frag);
   offerTranslation(t, full, trBar);
@@ -881,16 +939,27 @@ async function openThread(t) {
   if (t.unread) toggleRead(t, false);
 }
 
-// The reply box under a conversation: plain text, Send or Cmd/Ctrl+Enter.
-function composer(t, full, target, onCancel) {
+// The reply or forward box under a conversation: plain text, Send or Cmd/Ctrl+Enter.
+// A forward asks who to send to and forwards one email (opts.forward) with an optional note.
+function composer(t, full, { target, forward, onCancel }) {
   const box = el('div', 'compose');
-  const head = el('div', 'to');
-  head.append(el('span', 'lbl', 'To'), target.to.map(p => p.name ? `${p.name} <${p.email}>` : p.email).join(', '));
   const from = el('div', 'to');
   from.append(el('span', 'lbl', 'From'), t.account.email);
+  const head = el('div', 'to');
+  let toInput = null;
+  if (forward) {
+    toInput = el('input', 'toinput');
+    toInput.type = 'text';
+    toInput.placeholder = 'Email addresses, separated by commas';
+    toInput.spellcheck = false;
+    toInput.setAttribute('aria-label', 'Forward to');
+    head.append(el('span', 'lbl', 'To'), toInput);
+  } else {
+    head.append(el('span', 'lbl', 'To'), target.to.map(p => p.name ? `${p.name} <${p.email}>` : p.email).join(', '));
+  }
   const ta = el('textarea');
   ta.rows = 5;
-  ta.placeholder = 'Write a reply';
+  ta.placeholder = forward ? 'Add a note (optional)' : 'Write a reply';
   // Grow with the text (CSS caps it at 60% of the panel), so long replies don't scroll in a small box.
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; });
   const row = el('div', 'actions');
@@ -903,26 +972,32 @@ function composer(t, full, target, onCancel) {
   box.append(from, head, ta, row);
 
   let busy = false;
+  const recipients = () => (toInput.value.match(/[^\s,;<>"]+@[^\s,;<>"]+\.[^\s,;<>"]+/g) || []).map(email => ({ email, name: '' }));
   async function go() {
     const text = ta.value.trim();
-    if (!text || busy) { ta.focus(); return; }
+    if (busy) return;
+    if (forward && !recipients().length) { toInput.focus(); toast('Add an email address'); return; }
+    if (!forward && !text) { ta.focus(); return; }
     busy = true;
     send.disabled = cancel.disabled = ta.disabled = true;
+    if (toInput) toInput.disabled = true;
     send.textContent = 'Sending…';
     try {
-      await sendReply(t, full.messages, text);
-      toast('Reply sent');
+      if (forward) await sendForward(t, full.messages, forward, recipients(), text);
+      else await sendReply(t, full.messages, text);
+      toast(forward ? 'Forwarded' : 'Reply sent');
       if (state.open === t) openThread(t); // show it in the conversation
     } catch (e) {
       busy = false;
       send.disabled = cancel.disabled = ta.disabled = false;
+      if (toInput) toInput.disabled = false;
       send.textContent = 'Send';
       toast(e instanceof SignedOutError ? 'Sign in to this account again' : 'Not sent. Try again or open in Gmail');
     }
   }
   send.addEventListener('click', go);
-  cancel.addEventListener('click', () => { ta.value = ''; onCancel(); });
-  ta.addEventListener('keydown', e => {
+  cancel.addEventListener('click', () => { ta.value = ''; if (toInput) toInput.value = ''; onCancel(); });
+  for (const f of [ta, toInput].filter(Boolean)) f.addEventListener('keydown', e => {
     e.stopPropagation(); // keep list shortcuts (c, Escape) out of the text box
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); go(); }
     if (e.key === 'Escape') { e.preventDefault(); cancel.click(); }

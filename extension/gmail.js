@@ -259,16 +259,36 @@ export async function sendReply(thread, messages, text) {
   const target = replyTarget(thread, messages);
   if (!target) throw new Error('Nothing to reply to');
   const { message: orig, to } = target;
+  const when = new Date(orig.date).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const quote = `<br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On ${escapeHtml(when)} ${escapeHtml(orig.fromName || orig.fromEmail)} &lt;${escapeHtml(orig.fromEmail)}&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex">${originalHtml(orig)}</blockquote></div>`;
+  const subject = /^re:/i.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`;
+  await send(thread, messages, orig, to, subject, [[0, textHtml(text)], [2, quote]], text, 2);
+  return { to };
+}
+
+// Forward one email of a conversation with an optional note on top, the way Gmail's Forward does:
+// the "Forwarded message" header and the original email go in the body. Attachments are not carried over.
+export async function sendForward(thread, messages, orig, to, text = '') {
+  const when = new Date(orig.date).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(/, (\d+:)/, ' at $1');
+  const toLine = orig.toPeople.map(p => `${escapeHtml(p.name || '')} &lt;${escapeHtml(p.email)}&gt;`).join(', ');
+  const head = `---------- Forwarded message ---------<br>From: <strong class="gmail_sendername" dir="auto">${escapeHtml(orig.fromName || orig.fromEmail)}</strong> <span dir="auto">&lt;${escapeHtml(orig.fromEmail)}&gt;</span><br>Date: ${escapeHtml(when)}<br>Subject: ${escapeHtml(thread.subject || '')}<br>To: ${toLine}<br>`;
+  const note = text ? `${escapeHtml(text).replace(/\r?\n/g, '<br>')}<br><br>` : '';
+  const html = `<div dir="ltr">${note}<div class="gmail_quote gmail_quote_container"><div dir="ltr" class="gmail_attr">${head}</div><br><br>${originalHtml(orig)}</div></div>`;
+  const subject = /^fwd?:/i.test(thread.subject) ? thread.subject : `Fwd: ${thread.subject}`;
+  await send(thread, messages, orig, to, subject, [[0, html]], text, 3);
+  return { to };
+}
+
+const textHtml = text => `<div dir="ltr">${escapeHtml(text).replace(/\r?\n/g, '<br>')}</div>`;
+const originalHtml = m => m.parts.filter(p => !p.quoted).map(p => p.html).join('');
+
+// One outgoing message in the conversation. kind 2 = reply, 3 = forward (as Gmail marks them).
+async function send(thread, messages, orig, to, subject, parts, text, kind) {
   const me = thread.account.email;
   const myName = messages.find(m => m.fromEmail.toLowerCase() === me.toLowerCase())?.fromName || null;
   const now = Date.now();
   const id = `msg-a:r-${randomDigits(19)}`;
   const syncId = `s:${randomHex(16)}|#${id}|0`;
-  const subject = /^re:/i.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`;
-  const body = `<div dir="ltr">${escapeHtml(text).replace(/\r?\n/g, '<br>')}</div>`;
-  const when = new Date(orig.date).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const origHtml = orig.parts.filter(p => !p.quoted).map(p => p.html).join('');
-  const quote = `<br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On ${escapeHtml(when)} ${escapeHtml(orig.fromName || orig.fromEmail)} &lt;${escapeHtml(orig.fromEmail)}&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex">${origHtml}</blockquote></div>`;
 
   const msg = new Array(78).fill(null);
   msg[0] = id;
@@ -276,7 +296,7 @@ export async function sendReply(thread, messages, text) {
   msg[2] = to.map(p => [1, p.email, p.name || null]);
   msg[6] = now;
   msg[7] = subject;
-  msg[8] = [null, [[0, body], [2, quote]], null, null, null, null, 1];
+  msg[8] = [null, parts, null, null, null, null, 1];
   msg[10] = ['^all', '^pfg', '^f_bt', '^f_btns', '^f_cl'];
   if (orig.messageId) msg[15] = orig.messageId;
   msg[17] = now;
@@ -285,7 +305,7 @@ export async function sendReply(thread, messages, text) {
   msg[41] = 0;
   msg[42] = [0, 0, text.length, null, 0];
   msg[51] = syncId;
-  msg[74] = 2;
+  msg[74] = kind;
   msg[76] = [null, null, null, null, null, null, syncId];
   msg[77] = [];
 
@@ -293,5 +313,4 @@ export async function sendReply(thread, messages, text) {
   action[13] = [msg, orig.id, 1, null, [orig.date]];
   const req = [[null, null, 2], [[[5, [thread.tid, action]]]], null, [null, 1, now, 1, 94], 2];
   await call(thread.account, 's', JSON.stringify(req), undefined, { once: true });
-  return { to };
 }
