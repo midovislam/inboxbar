@@ -37,8 +37,6 @@ button { font: inherit; }
 .rtop { padding-left: 6px; gap: 2px; }
 .ic { width: 36px; height: 36px; flex: 0 0 auto; border: 0; border-radius: 50%; background: transparent; color: var(--text2); display: grid; place-items: center; cursor: pointer; }
 .ic:hover { background: var(--ink); }
-.ic.txt { display: flex; align-items: baseline; justify-content: center; padding-top: 4px; font: 500 16px/1 Roboto, Arial, sans-serif; color: var(--text2); }
-.ic.txt sup { font-size: 12px; margin-left: 1px; }
 .ic.spin svg { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
