@@ -135,6 +135,8 @@ button { font: inherit; }
 .mwho .nm span { font-weight: 400; font-size: 12px; color: var(--text3); margin-left: 4px; }
 .mwho .to, .mwho .sn { font-size: 12px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mdate { font-size: 12px; color: var(--text2); white-space: nowrap; }
+.mh .mopen { flex: none; width: 28px; height: 28px; margin: -5px -6px 0 -2px; opacity: .55; }
+.mh .mopen:hover { opacity: 1; }
 .mbody { padding: 0 16px 12px; }
 .mbody iframe { display: block; width: 100%; border: 0; height: 60px; }
 .mbody iframe.card { background: #fff; border-radius: 10px; }
@@ -149,7 +151,7 @@ button { font: inherit; }
 .compose { margin: 14px 16px 0; border-radius: 12px; box-shadow: 0 1px 3px rgba(var(--shade), .3), 0 4px 8px 3px rgba(var(--shade), .15); background: var(--surface); padding: 6px 14px 12px; }
 .compose .to { font-size: 13px; color: var(--text2); padding: 6px 0; border-bottom: 1px solid var(--chip2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compose .to .lbl { color: var(--text3); margin-right: 8px; }
-.compose textarea { width: 100%; border: 0; outline: 0; resize: vertical; font: inherit; font-size: 14px; padding: 10px 0; min-height: 96px; color: var(--text); background: transparent; }
+.compose textarea { display: block; width: 100%; box-sizing: border-box; border: 0; outline: 0; resize: vertical; font: inherit; font-size: 14px; line-height: 1.5; padding: 12px 0 14px; min-height: 180px; max-height: 60vh; color: var(--text); background: transparent; }
 .compose .actions { display: flex; align-items: center; gap: 8px; }
 .compose .send { height: 36px; padding: 0 22px; border: 0; border-radius: 18px; background: var(--blue); color: #fff; font-weight: 500; font-size: 13.5px; cursor: pointer; }
 .compose .send:hover { background: var(--blue-hover); }

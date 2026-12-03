@@ -1,6 +1,11 @@
 import { discoverAccounts, searchAccount, getThread, setUnread, setSpam, threadUrl, sendReply, replyTarget, SignedOutError } from './gmail.js';
 import { findCode, htmlToText } from './otp.js';
 
+// A Gmail link that opens the conversation on this one email. Messages sent from here have no Gmail id yet: open the conversation.
+const messageUrl = (t, m) => (/^thread-f:\d+$/.test(t.tid) && /^msg-f:\d+$/.test(m.id)
+  ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(t.account.email)}#all/${t.tid}|${m.id}` // Gmail's own link to one email
+  : t.url);
+
 const COLORS = ['#1a73e8', '#188038', '#e37400', '#a142f4', '#d93025', '#007b83', '#c5221f', '#9334e6', '#b06000', '#1967d2'];
 const DEBOUNCE_MS = 450;
 const REFRESH_MS = 60 * 1000;
@@ -746,7 +751,14 @@ function renderMessage(m, t, expanded, isLast) {
   who.append(nm);
   const sub = expanded ? el('div', 'to', m.to.length ? `to ${m.to.join(', ')}` : '') : el('div', 'sn', m.snippet);
   who.append(sub);
-  head.append(av, who, el('div', 'mdate', formatDate(m.date, true)));
+  // Open this one message in Gmail (not just the conversation), for forwarding, printing and the rest.
+  const one = el('button', 'ic mopen');
+  one.type = 'button';
+  one.title = 'Open this email in Gmail';
+  one.setAttribute('aria-label', one.title);
+  one.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>';
+  one.addEventListener('click', e => { e.stopPropagation(); openUrl(messageUrl(t, m), true); });
+  head.append(av, who, el('div', 'mdate', formatDate(m.date, true)), one);
   box.append(head);
 
   if (!expanded) {
@@ -879,6 +891,8 @@ function composer(t, full, target, onCancel) {
   const ta = el('textarea');
   ta.rows = 5;
   ta.placeholder = 'Write a reply';
+  // Grow with the text (CSS caps it at 60% of the panel), so long replies don't scroll in a small box.
+  ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; });
   const row = el('div', 'actions');
   const send = el('button', 'send', 'Send');
   send.type = 'button';
