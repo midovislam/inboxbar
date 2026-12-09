@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Inboxbar for Gmail",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "All your Gmail accounts next to any page: one search, one-click login codes, quick replies. No app, no Gmail tab.",
   "permissions": [
     "sidePanel",
