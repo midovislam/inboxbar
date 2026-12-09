@@ -51,7 +51,7 @@ $('theme').addEventListener('click', () => {
 const BELL = {
   on: 'M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
 };
-let notifyOn = true;
+let notifyOn = false;
 function applyNotify() {
   const b = $('notify');
   b.title = b.ariaLabel = notifyOn ? 'Desktop notifications: on' : 'Desktop notifications: off';
@@ -60,7 +60,7 @@ function applyNotify() {
     + (notifyOn ? '' : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>') + '</svg>';
 }
 applyNotify();
-if (globalThis.chrome?.storage) chrome.storage.local.get('notify').then(v => { notifyOn = v.notify !== false; applyNotify(); });
+if (globalThis.chrome?.storage) chrome.storage.local.get('notify').then(v => { notifyOn = v.notify === true; applyNotify(); });
 else $('notify').hidden = true;
 $('notify').addEventListener('click', () => {
   notifyOn = !notifyOn;

@@ -29,10 +29,10 @@ async function updateBadge() {
 // ---------- desktop notifications ----------
 // One notification per new unread inbox email. Seen emails are remembered for this
 // browser session only, so the first check after Chrome starts stays quiet.
-// The bell button in the panel turns this off (stored as notify: false).
+// Off until the user turns it on with the bell button in the panel (stored as notify: true).
 
 async function notifyNew(accounts) {
-  const { notify = true } = await chrome.storage.local.get('notify');
+  const { notify = false } = await chrome.storage.local.get('notify');
   const { seen = {} } = await chrome.storage.session.get('seen');
   const fresh = [];
   for (const a of accounts) {

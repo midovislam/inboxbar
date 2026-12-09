@@ -86,9 +86,22 @@ python3 scripts/verify-store.py</pre>
   </div>
 </section>
 
+<section id="permissions">
+  <h2>What each permission is for</h2>
+  <p>When you install, Chrome warns that Inboxbar can "read and change your data on mail.google.com" and "display notifications". Here is exactly what that covers:</p>
+  <ul>
+    <li><b>mail.google.com:</b> to read, search and send your own email through the Gmail accounts already signed in to Chrome. It is the only site Inboxbar can touch.</li>
+    <li><b>Notifications:</b> a desktop alert when new email arrives. Off until you turn it on with the bell in the panel.</li>
+    <li><b>Storage:</b> remembers whether the bell is on, and which emails it already alerted you about so it doesn't repeat itself. No email text is saved.</li>
+    <li><b>Network rule:</b> removes one header from Gmail's unread-count address, so Chrome doesn't pop up a password box when a Gmail session expires. It cannot read or redirect anything.</li>
+    <li><b>Side panel, alarms, clipboard:</b> the panel itself, a 30-second unread check for the toolbar number, and the Copy button for login codes.</li>
+  </ul>
+  <p>We, the developers, have no server, so your email never reaches us. The proof is above.</p>
+</section>
+
 <section>
   <h2>Privacy in one paragraph</h2>
-  <p>No servers, no account, no sign-up, no passwords, no analytics, no ads. Emails stay in the panel's memory and are gone when you close it. Translation runs on your computer with Chrome's built-in translator. It only sends email when you press Send, and only marks read or unread when you open or tap. Full <a href="privacy.html">privacy policy</a>.</p>
+  <p>No servers, no account, no sign-up, no passwords, no analytics, no ads. Emails stay in the panel's memory and are gone when you close it. Translation runs on your computer with Chrome's built-in translator. Desktop alerts are off until you turn them on. It only sends email when you press Send, and only marks read or unread when you open or tap. Full <a href="privacy.html">privacy policy</a>.</p>
 </section>
 </main>
 
