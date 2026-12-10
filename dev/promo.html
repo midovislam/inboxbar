@@ -140,7 +140,10 @@ const SCENES = RU ? {
   reply: ['One-line replies', 'Answer without leaving the page', 'Type a line under the email, press Send. It goes out from the right account.'],
   forward: ['Forward too', 'Forward without opening Gmail', 'Add an address and a note. Sent from the right account.'],
 };
-const ORDER = RU ? ['pain', 'search', 'unread', 'reply', 'code'] : ['arrive', 'code', 'search', 'unread', 'reply', 'forward'];
+const ORDER = RU ? ['pain', 'search', 'unread', 'reply', 'code'] : ['arrive', 'search', 'unread', 'reply', 'forward', 'code'];
+// ?vo=3.1,2.4,... : voice-over length in seconds per scene, then the end card. Each scene lasts at least its line.
+const VO = (new URLSearchParams(location.search).get('vo') || '').split(',').filter(Boolean).map(Number);
+window.__marks = [];
 $('dots').innerHTML = ORDER.map(() => '<i></i>').join('');
 const ACCOUNTS = ['alex@acme.com', 'alex@studio.design', 'alex@startup.io', 'alex@gmail.com', 'alex.home@gmail.com'];
 if (RU) {
@@ -263,10 +266,11 @@ async function play() {
     },
 
     // Always next to you: sign in on a site, the code lands in the panel
-    async arrive() { await sleep(1500); await codeArrives(); },
+    async arrive() { await sleep(1500); },
 
     async code() {
-      if (RU) { await sleep(600); await codeArrives(); }
+      if (F().getElementById('readView') && !F().getElementById('readView').hidden) { F().getElementById('back')?.click(); await sleep(600); }
+      await sleep(600); await codeArrives();
       const chip = F().querySelector('#list .codechip');
       await sleep(500);
       await click(chip);
@@ -350,10 +354,16 @@ async function play() {
     },
   };
 
-  for (let i = 0; i < ORDER.length; i++) { await caption(i); await run[ORDER[i]](); }
+  for (let i = 0; i < ORDER.length; i++) {
+    const t0 = Date.now();
+    window.__marks.push(t0);
+    await caption(i); await run[ORDER[i]]();
+    if (VO[i]) await sleep(Math.max(0, VO[i] * 1000 + 500 - (Date.now() - t0)));
+  }
 
   $('end').classList.add('on');
-  await sleep(3200);
+  window.__marks.push(Date.now());
+  await sleep(Math.max(3200, (VO[ORDER.length] || 0) * 1000 + 1200));
   window.__done = true;
 }
 window.addEventListener('load', () => play().catch(e => { window.__error = String(e); window.__done = true; }));

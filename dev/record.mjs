@@ -55,6 +55,8 @@ while (!(await evaluate('window.__done === true'))) await sleep(100);
 const doneAt = Date.now(); // a still end card sends no new frames, so end on the clock
 await send('Page.stopScreencast');
 const t0 = shots[0].t, tEnd = Math.max(shots.at(-1).t + 400, doneAt);
+// Scene start times in seconds from the first frame, for placing a voice-over.
+writeFileSync(join(OUT, 'marks.json'), JSON.stringify(((await evaluate('window.__marks')) || []).map(m => +((m - t0) / 1000).toFixed(3))));
 let n = 0, k = 0;
 for (let t = t0; t <= tEnd; t += 1000 / FPS, n++) {
   while (k + 1 < shots.length && shots[k + 1].t <= t) k++;
