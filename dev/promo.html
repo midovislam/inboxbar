@@ -136,13 +136,15 @@ const SCENES = RU ? {
   arrive: ['Always next to you', 'Your Gmail, right next to your browsing', 'All your accounts live in Chrome\'s side panel. No app to install, no slow Gmail tab to open.'],
   code: ['Fastest code copy', 'A site wants a code? One click', 'The code is already in the panel. Copy, paste, you\'re in.'],
   search: ['One search across all', 'One search, every account', 'Type once. Results from all your Gmail accounts in about two seconds.'],
+  unread: ['All unread, one list', 'Every unread email in one list', 'All accounts together, newest first. Read them all? One click.'],
   reply: ['One-line replies', 'Answer without leaving the page', 'Type a line under the email, press Send. It goes out from the right account.'],
+  forward: ['Forward too', 'Forward without opening Gmail', 'Add an address and a note. Sent from the right account.'],
 };
-const ORDER = RU ? ['pain', 'search', 'unread', 'reply', 'code'] : ['arrive', 'code', 'search', 'reply'];
+const ORDER = RU ? ['pain', 'search', 'unread', 'reply', 'code'] : ['arrive', 'code', 'search', 'unread', 'reply', 'forward'];
+$('dots').innerHTML = ORDER.map(() => '<i></i>').join('');
 const ACCOUNTS = ['alex@acme.com', 'alex@studio.design', 'alex@startup.io', 'alex@gmail.com', 'alex.home@gmail.com'];
 if (RU) {
   document.documentElement.lang = 'ru';
-  $('dots').append(document.createElement('i'));
   const m = document.createElement('div');
   m.className = 'mess'; m.id = 'mess';
   m.innerHTML = '<div class="tl3"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>'
@@ -206,7 +208,7 @@ async function clickStage(el) {
 
 async function play() {
   // Wait for the final paint (every account answered), so rows are not swapped out under us.
-  await waitFor(() => /\d s$/.test(F()?.getElementById('meta')?.textContent || '') && F().querySelector('#list .codechip'), 8000);
+  await waitFor(() => /\d\ss/.test(F()?.getElementById('meta')?.textContent || '') && F().querySelector('#list .codechip'), 8000);
   await sleep(300);
   const w = $('f').contentWindow;
   w.navigator.clipboard.writeText = async () => {}; // no real clipboard while recording
@@ -221,7 +223,7 @@ async function play() {
   window.__start = true;
 
   let unread = 2;
-  const badge = d => { unread += d; $('badge').textContent = String(unread); };
+  const badge = d => { unread = Math.max(0, unread + d); $('badge').textContent = String(unread); $('badge').hidden = !unread; };
 
   async function codeArrives() {
     await clickStage($('sendCode'));
@@ -302,6 +304,28 @@ async function play() {
       await sleep(600);
       for (const r of rows) { await move(at(r, 0.75, 0.5)); await sleep(350); }
       await sleep(600);
+      if (!RU) { // read them all in one click
+        await click(F().querySelector('#meta .allread'));
+        badge(-unread);
+        await sleep(1600);
+      }
+    },
+
+    async forward() {
+      await sleep(2600); // the thread reloads after the reply is sent; start after that
+      const reader = F().getElementById('reader');
+      reader.scrollTo({ top: reader.scrollHeight, behavior: 'smooth' });
+      await sleep(800);
+      const fwd = await waitFor(() => [...F().querySelectorAll('.replybar .pill')].find(b => /Forward/.test(b.textContent)));
+      await click(fwd);
+      await sleep(400);
+      const box = [...F().querySelectorAll('.compose')].find(c => !c.hidden); // the reply box is there too, hidden
+      await type(box.querySelector('.toinput'), 'sam@acme.com', 55);
+      await sleep(250);
+      await type(box.querySelector('textarea'), 'FYI, the Q4 invoice.', 55);
+      await sleep(400);
+      await click(box.querySelector('.send'));
+      await sleep(1600);
     },
 
     async reply() {

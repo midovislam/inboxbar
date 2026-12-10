@@ -376,7 +376,7 @@ function setMeta(started, done) {
   const total = state.accounts.length, ok = total - state.failed.length;
   const where = state.filter != null ? state.accounts.find(a => a.n === state.filter)?.email : plural(ok, 'account');
   if (done < total) { meta.textContent = `${plural(n, 'result')} so far, ${total - done} still loading…`; return; }
-  const secs = started ? ` · ${((performance.now() - started) / 1000).toFixed(1)} s` : '';
+  const secs = started ? ` · ${((performance.now() - started) / 1000).toFixed(1)}\u00a0s` : ''; // no-break space: the s never wraps alone
   meta.textContent = state.query ? `${plural(n, 'result')} in ${where}${secs}` : `${VIEWS[state.view].label} · ${plural(n, 'conversation')} · ${where}${secs}`;
   if (visibleThreads().some(t => t.unread)) {
     const b = el('button', 'allread', 'Mark all read');
