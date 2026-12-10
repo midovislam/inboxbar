@@ -43,6 +43,9 @@ for base, _, names in os.walk(SRC):
         if n == '.DS_Store' or n.endswith('.svg'):
             continue
         full = os.path.join(base, n)
+        rel = os.path.relpath(full, SRC).replace(os.sep, '/')
+        if rel.startswith('_metadata/'):  # made by Chrome when the folder is loaded unpacked
+            continue
         repo_files[os.path.relpath(full, SRC).replace(os.sep, '/')] = open(full, 'rb').read()
 
 problems = []

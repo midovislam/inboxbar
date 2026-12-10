@@ -23,6 +23,8 @@ for base, _, names in os.walk(SRC):
         if n in SKIP or os.path.splitext(n)[1] in SKIP_EXT:
             continue
         full = os.path.join(base, n)
+        if os.path.relpath(full, SRC).startswith('_metadata'):  # made by Chrome when loaded unpacked
+            continue
         files.append(os.path.relpath(full, SRC).replace(os.sep, '/'))
 
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
