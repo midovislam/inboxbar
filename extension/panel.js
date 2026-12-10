@@ -1,4 +1,4 @@
-import { discoverAccounts, searchAccount, getThread, setUnread, setSpam, threadUrl, sendReply, sendForward, replyTarget, SignedOutError } from './gmail.js';
+import { discoverAccounts, searchAccount, getThread, setUnread, setSpam, setArchived, threadUrl, sendReply, sendForward, replyTarget, SignedOutError } from './gmail.js';
 import { findCode, htmlToText } from './otp.js';
 
 // A Gmail link that opens the conversation on this one email. Messages sent from here have no Gmail id yet: open the conversation.
@@ -74,6 +74,8 @@ applyTheme();
 
 const COPY_SVG = '<svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
 const READ_SVG = '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M18.83 7h-2.6L10.5 4 4 7.4V17c-1.1 0-2-.9-2-2V7.17c0-.53.32-1.09.8-1.34L10.5 2l7.54 3.83c.43.23.73.7.79 1.17zM20 8H7c-1.1 0-2 .9-2 2v9c0 1.1.9 2 2 2h13c1.1 0 2-.9 2-2v-9c0-1.1-.9-2-2-2zm0 3.67L13.5 15 7 11.67V10l6.5 3.33L20 10v1.67z"/></svg>';
+const SPAM_SVG = '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M15.73 3H8.27L3 8.27v7.46L8.27 21h7.46L21 15.73V8.27L15.73 3zM19 14.9 14.9 19H9.1L5 14.9V9.1L9.1 5h5.8L19 9.1v5.8zM11 7h2v6h-2zm0 8h2v2h-2z"/></svg>';
+const ARCHIVE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="m20.54 5.23-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM6.24 5h11.52l.81.97H5.44l.8-.97zM5 19V8h14v11H5zm8.45-9h-2.9v3H8l4 4 4-4h-2.55z"/></svg>';
 const UNREAD_SVG = '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M22 8.98V18c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2h10.1c-.06.32-.1.66-.1 1 0 1.48.65 2.79 1.67 3.71L12 11 4 6v2l8 5 5.3-3.32c.54.2 1.1.32 1.7.32 1.13 0 2.16-.39 3-1.02zM16 5c0 1.66 1.34 3 3 3s3-1.34 3-3-1.34-3-3-3-3 1.34-3 3z"/></svg>';
 
 const state = {
@@ -283,9 +285,16 @@ function row(t) {
   const line2 = el('div', 'line2');
   line2.append(el('span', 's', t.subject || '(no subject)'));
   if (t.snippet) line2.append(` - ${t.snippet}`);
-  const act = iconButton(t.unread ? READ_SVG : UNREAD_SVG, t.unread ? 'Mark as read' : 'Mark as unread', 'ic act');
-  act.dataset.action = 'toggle';
-  a.append(bar, from, el('span', 'date', formatDate(t.date)), line2, act);
+  // Quick actions on hover. Archive and spam make no sense for your own sent mail.
+  const acts = el('span', 'acts');
+  const quick = [[t.unread ? READ_SVG : UNREAD_SVG, t.unread ? 'Mark as read' : 'Mark as unread', 'toggle']];
+  if (state.view !== 'sent' || state.query) quick.unshift([ARCHIVE_SVG, 'Archive', 'archive'], [SPAM_SVG, 'Report spam', 'spam']);
+  for (const [svg, title, action] of quick) {
+    const b = iconButton(svg, title);
+    b.dataset.action = action;
+    acts.append(b);
+  }
+  a.append(bar, from, el('span', 'date', formatDate(t.date)), line2, acts);
   if (t.code === undefined) t.code = findCode(t.subject, t.snippet);
   if (t.code) {
     const chip = el('button', 'codechip');
@@ -489,9 +498,10 @@ async function markAllRead() {
   });
 }
 
-// ---------- spam ----------
+// ---------- spam and archive ----------
 
-async function reportSpam(t) {
+// Take a conversation out of the list right away, then tell Gmail. Undo puts it back.
+async function removeThread(t, apply, done, undone) {
   const i = state.threads.indexOf(t);
   const restore = () => {
     if (!state.threads.includes(t)) state.threads.splice(Math.max(0, i), 0, t);
@@ -505,18 +515,20 @@ async function reportSpam(t) {
   updateBadge();
   renderList();
   try {
-    await setSpam(t, true);
+    await apply(t, true);
   } catch (e) {
     restore();
     toast(e instanceof SignedOutError ? 'Sign in to this account again' : 'Could not update Gmail');
     return;
   }
-  toast('Reported as spam', async () => {
+  toast(done, async () => {
     restore();
-    try { await setSpam(t, false); toast('Moved back to the inbox'); }
+    try { await apply(t, false); toast(undone); }
     catch (e) { toast('Could not update Gmail'); }
   });
 }
+const reportSpam = t => removeThread(t, setSpam, 'Reported as spam', 'Moved back to the inbox');
+const archive = t => removeThread(t, setArchived, 'Archived', 'Moved back to the inbox');
 
 // ---------- translate ----------
 // Chrome's own on-device translator (Chrome 138+): the email text never leaves
@@ -1059,6 +1071,8 @@ list.addEventListener('click', e => {
   const action = e.target.closest('[data-action]')?.dataset.action;
   if (action === 'copy') { copy(t.code); return; }
   if (action === 'toggle') { toggleRead(t, !t.unread); return; }
+  if (action === 'archive') { archive(t); return; }
+  if (action === 'spam') { reportSpam(t); return; }
   if (e.metaKey || e.ctrlKey) { openUrl(t.url, true); return; }
   openThread(t);
 });

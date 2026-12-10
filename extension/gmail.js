@@ -237,6 +237,11 @@ export async function setSpam(thread, spam) {
   await (spam ? changeLabels(thread, ['^s'], ['^i']) : changeLabels(thread, ['^i'], ['^s']));
 }
 
+// Archive the way Gmail does: out of the inbox, nothing else changes. undo puts it back.
+export async function setArchived(thread, archived) {
+  await (archived ? changeLabels(thread, null, ['^i']) : changeLabels(thread, ['^i'], null));
+}
+
 // ---------- reply ----------
 
 const escapeHtml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

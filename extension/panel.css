@@ -94,8 +94,9 @@ button { font: inherit; }
 .line2 .s { color: var(--text); }
 .r.unread .from, .r.unread .s, .r.unread .date { font-weight: 700; color: var(--text); }
 .acct { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--chip); color: var(--text2); margin-left: 6px; font-weight: 400; }
-.r .act { display: none; position: absolute; right: 8px; top: 4px; width: 30px; height: 30px; }
-.r:hover .act { display: grid; background: var(--hover); }
+.r .acts { display: none; position: absolute; right: 8px; top: 4px; gap: 2px; background: var(--hover); border-radius: 8px; }
+.r:hover .acts { display: flex; }
+.r .acts .ic { width: 30px; height: 30px; }
 .r:hover .date { visibility: hidden; }
 
 /* One-time code chip */
