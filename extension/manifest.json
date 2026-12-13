@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Inboxbar for Gmail",
+  "name": "Inboxbar: Unified Inbox for Multiple Gmail Accounts",
   "version": "0.20.2",
-  "description": "All your Gmail accounts next to any page: one search, one-click login codes, quick replies. No app, no Gmail tab.",
+  "description": "Unified inbox for all your Gmail accounts in a side panel: search every account at once, check new mail, copy login codes, reply.",
   "permissions": [
     "sidePanel",
     "alarms",

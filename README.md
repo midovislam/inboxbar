@@ -1,4 +1,4 @@
-# Inboxbar for Gmail
+# Inboxbar: Unified Inbox for Multiple Gmail Accounts
 
 <img src="docs/img/icon.png" width="72" align="right" alt="">
 
@@ -41,7 +41,7 @@ If you're signed in to several Gmail accounts in Chrome, checking mail means swi
 2. Open `chrome://extensions` in Chrome.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and pick the `extension` folder inside this repository.
-5. Pin the extension: click the puzzle icon in the toolbar, then the pin next to **Inboxbar for Gmail**.
+5. Pin the extension: click the puzzle icon in the toolbar, then the pin next to **Inboxbar**.
 6. Click the pinned icon. The panel opens on the right side of the window.
 
 Requires Chrome 116 or newer.

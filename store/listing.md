@@ -1,13 +1,13 @@
-# Chrome Web Store listing: Inboxbar for Gmail
+# Chrome Web Store listing: Inboxbar: Unified Inbox for Multiple Gmail Accounts
 
 Everything to paste into the Developer Dashboard. Images are in this folder.
 
 ## Store listing tab
 
-**Name** (from manifest): Inboxbar for Gmail
+**Name** (from manifest): Inboxbar: Unified Inbox for Multiple Gmail Accounts
 
 **Summary** (max 132 characters, from manifest):
-All your Gmail accounts next to any page: one search, one-click login codes, quick replies. No app, no Gmail tab.
+Unified inbox for all your Gmail accounts in a side panel: search every account at once, check new mail, copy login codes, reply.
 
 **Category:** Productivity → Communication
 
