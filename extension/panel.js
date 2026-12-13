@@ -15,6 +15,11 @@ const VIEWS = {
   inbox: { q: 'in:inbox', label: 'Inbox' },
   sent: { q: 'in:sent', label: 'Sent' },
 };
+// "Primary tab only" hides Promotions, Social and Updates from Unread and Inbox.
+let primaryOnly = localStorage.primaryOnly === '1';
+const usesPrimary = () => primaryOnly && state.view !== 'sent';
+const viewQuery = () => VIEWS[state.view].q + (usesPrimary() ? ' category:primary' : '');
+const viewLabel = () => VIEWS[state.view].label + (usesPrimary() ? ' · Primary' : '');
 
 const $ = id => document.getElementById(id);
 const input = $('q'), list = $('list'), meta = $('meta'), alerts = $('alerts');
@@ -193,13 +198,14 @@ const VIEW_ICONS = {
   inbox: '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3H5a2 2 0 0 0-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5a2 2 0 0 0-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H5V5h14v10z"/></svg>',
   sent: '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
 };
+const PRIMARY_SVG = '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M3 4h18v2H3zm3 7h12v2H6zm3 7h6v2H9z"/></svg>';
 const unreadCount = n => state.accounts.filter(a => n == null || a.n === n).reduce((s, a) => s + (a.unread || 0), 0);
 const countText = n => (n > 99 ? '99+' : String(n));
 
 // Left end of the bar: "Unread 3", "Inbox" or "Sent", opens the view menu.
 function renderScope() {
-  scopeBtn.replaceChildren(VIEWS[state.view].label);
-  const n = state.view === 'unread' ? unreadCount(state.filter) : 0;
+  scopeBtn.replaceChildren(viewLabel());
+  const n = state.view === 'unread' && !primaryOnly ? unreadCount(state.filter) : 0; // Gmail's count covers every tab
   if (n) scopeBtn.append(el('span', 'cnt', countText(n)));
   scopeBtn.insertAdjacentHTML('beforeend', CARET);
   viewMenu.replaceChildren();
@@ -218,6 +224,21 @@ function renderScope() {
     });
     viewMenu.append(b);
   }
+  const p = el('button', 'item' + (primaryOnly ? ' on' : ''));
+  p.type = 'button';
+  p.setAttribute('role', 'menuitemcheckbox');
+  p.setAttribute('aria-checked', String(primaryOnly));
+  p.innerHTML = PRIMARY_SVG;
+  p.append('Primary tab only');
+  p.title = 'Hide Promotions, Social and Updates in Unread and Inbox';
+  p.addEventListener('click', () => {
+    closeMenus();
+    primaryOnly = !primaryOnly;
+    localStorage.primaryOnly = primaryOnly ? '1' : '0';
+    input.value = '';
+    onInput();
+  });
+  viewMenu.append(el('div', 'sep'), p);
 }
 
 // Right end of the bar: account faces, opens the account menu.
@@ -377,7 +398,7 @@ function setMeta(started, done) {
   const where = state.filter != null ? state.accounts.find(a => a.n === state.filter)?.email : plural(ok, 'account');
   if (done < total) { meta.textContent = `${plural(n, 'result')} so far, ${total - done} still loading…`; return; }
   const secs = started ? ` · ${((performance.now() - started) / 1000).toFixed(1)}\u00a0s` : ''; // no-break space: the s never wraps alone
-  meta.textContent = state.query ? `${plural(n, 'result')} in ${where}${secs}` : `${VIEWS[state.view].label} · ${plural(n, 'conversation')} · ${where}${secs}`;
+  meta.textContent = state.query ? `${plural(n, 'result')} in ${where}${secs}` : `${viewLabel()} · ${plural(n, 'conversation')} · ${where}${secs}`;
   if (visibleThreads().some(t => t.unread)) {
     const b = el('button', 'allread', 'Mark all read');
     b.type = 'button';
@@ -400,7 +421,7 @@ async function load({ quiet } = {}) {
     state.query = query;
     state.threads = [];
     state.failed = [];
-    meta.textContent = query ? 'Searching…' : `Loading ${VIEWS[state.view].label.toLowerCase()}…`;
+    meta.textContent = query ? 'Searching…' : `Loading ${viewLabel().toLowerCase()}…`;
     alerts.replaceChildren();
     showSkeleton();
     refreshBtn.classList.add('spin');
@@ -414,7 +435,7 @@ async function load({ quiet } = {}) {
   let done = 0;
   await Promise.all(state.accounts.map(async account => {
     try {
-      const found = await searchAccount(account, query || VIEWS[state.view].q, ctrl.signal);
+      const found = await searchAccount(account, query || viewQuery(), ctrl.signal);
       if (ctrl.signal.aborted) return;
       threads.push(...found);
     } catch (e) {

@@ -66,6 +66,7 @@ button { font: inherit; }
 .menu .item:hover, .menu .item:focus-visible { background: var(--chip); outline: 0; }
 .menu .item.on { background: var(--blue-soft); font-weight: 600; }
 .menu .item svg { color: var(--text2); flex: 0 0 auto; }
+.menu .sep { height: 1px; margin: 6px 4px; background: var(--line); }
 .menu .face.sm { width: 22px; height: 22px; font-size: 10px; }
 .menu .em { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu .k { margin-left: auto; padding-left: 10px; font-size: 12px; color: var(--text3); }
